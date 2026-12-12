@@ -19,7 +19,7 @@ When enabled, Decod and Designatio MCP servers are added to the Claude Code CLI 
 --mcp-config {"mcpServers":{"decod":{"command":"python3","args":["<Decod>/core/mcp_server.py"]},"designatio":{"command":"python3","args":["-m","designatio.mcp.server"],"cwd":"<Designatio>"}}}
 ```
 
-On Windows the configured Python command is `python`; on Linux it is `python3`. Mnemosyne resolves the module directories from platform-specific Desktop/home folders and also permits explicit paths in Settings. The personal Figma token, when configured, is passed only to Designatio's process environment.
+Mnemosyne discovers a working `python`/`python3` command on the current machine. Module paths are resolved from environment variables (`DECOD_MCP_PATH`, `DESIGNATIO_PATH`), platform-specific Desktop/home folders, sibling directories next to the repository or executable, and explicit paths in Settings. No developer-specific absolute path is stored in the application or installers. The personal Figma token, when configured, is passed only to Designatio's process environment.
 
 Designatio's local JSON mockup import does not require a Figma token.
 

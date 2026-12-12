@@ -105,14 +105,47 @@ else
 fi
 
 # 6. Check Decod
-DECOD_DIR="$REPO_ROOT/../Decod"
+MODULES_DIR="$DATA_HOME/mnemosyne/modules"
+mkdir -p "$MODULES_DIR"
+DECOD_DIR=""
+if [ -n "${DECOD_MCP_PATH:-}" ]; then
+    DECOD_DIR=$(CDPATH= cd -- "$(dirname -- "$(dirname -- "$DECOD_MCP_PATH")")" 2>/dev/null && pwd || true)
+fi
+if [ -z "$DECOD_DIR" ] || [ ! -d "$DECOD_DIR" ]; then
+    DECOD_DIR="$REPO_ROOT/../Decod"
+fi
 if [ ! -d "$DECOD_DIR" ]; then
     DECOD_DIR="$HOME/Decod"
+fi
+if [ ! -d "$DECOD_DIR" ] && [ -n "${XDG_DESKTOP_DIR:-}" ]; then
+    DECOD_DIR="$XDG_DESKTOP_DIR/Decod"
+fi
+if [ ! -d "$DECOD_DIR" ] || [ ! -f "$DECOD_DIR/core/mcp_server.py" ]; then
+    DECOD_DIR="$MODULES_DIR/Decod"
+    if [ ! -d "$DECOD_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+        echo "Downloading latest Decod/DFM from GitHub..."
+        git clone --depth 1 https://github.com/VorwerkUa-Studios/DFM.git "$DECOD_DIR"
+    elif [ -d "$DECOD_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+        (cd "$DECOD_DIR" && git pull --ff-only origin main) || true
+    fi
 fi
 if [ -f "$DECOD_DIR/setup_decod.py" ]; then
     echo ""
     echo "Setting up Decod dependencies..."
     python3 "$DECOD_DIR/setup_decod.py" --install-all || true
+fi
+
+# 7. Check Designatio
+DESIGNATIO_DIR="$MODULES_DIR/Designatio"
+if [ ! -d "$DESIGNATIO_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+    echo ""
+    echo "Downloading latest Designatio from GitHub..."
+    git clone --depth 1 https://github.com/VorwerkUa-Studios/Designatio.git "$DESIGNATIO_DIR"
+elif [ -d "$DESIGNATIO_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+    (cd "$DESIGNATIO_DIR" && git pull --ff-only origin main) || true
+fi
+if [ -f "$DESIGNATIO_DIR/pyproject.toml" ] && command -v python3 >/dev/null 2>&1; then
+    python3 -m pip install --user -e "$DESIGNATIO_DIR" >/dev/null 2>&1 || true
 fi
 
 echo ""

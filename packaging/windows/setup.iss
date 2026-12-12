@@ -4,11 +4,11 @@
 [Setup]
 AppId={{5E97D4B6-6B2A-4D4F-9E01-9F2F7E41C1A0}
 AppName=Mnemosyne
-AppVersion=0.1.0
+AppVersion=0.1.1
 AppPublisher=Vorwerk
-AppPublisherURL=https://github.com/VorwerkUa2/Mnemosyne
-AppSupportURL=https://github.com/VorwerkUa2/Mnemosyne
-AppUpdatesURL=https://github.com/VorwerkUa2/Mnemosyne/releases
+AppPublisherURL=https://github.com/VorwerkUa-Studios/Mnemosyne
+AppSupportURL=https://github.com/VorwerkUa-Studios/Mnemosyne
+AppUpdatesURL=https://github.com/VorwerkUa-Studios/Mnemosyne/releases
 DefaultDirName={autopf}\Mnemosyne
 DisableProgramGroupPage=yes
 OutputDir=..\..\

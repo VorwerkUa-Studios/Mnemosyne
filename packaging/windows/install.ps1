@@ -60,7 +60,7 @@ Write-Host "✓ Shortcuts created in Start Menu and Desktop" -ForegroundColor Gr
 $uninstallCommand = '"' + (Join-Path $PSHOME 'powershell.exe') + '" -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $installDir 'uninstall.ps1') + '"'
 New-Item -Path $uninstallKey -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name DisplayName -Value 'Mnemosyne' -PropertyType String -Force | Out-Null
-New-ItemProperty -Path $uninstallKey -Name DisplayVersion -Value '0.1.0' -PropertyType String -Force | Out-Null
+New-ItemProperty -Path $uninstallKey -Name DisplayVersion -Value '0.1.1' -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name InstallLocation -Value $installDir -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name DisplayIcon -Value (Join-Path $installDir 'mnemosyne.exe') -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $uninstallKey -Name UninstallString -Value $uninstallCommand -PropertyType String -Force | Out-Null
@@ -96,16 +96,63 @@ if ($claudeInstalled) {
 Write-Host ""
 Write-Host "Setting up Decod dependencies..." -ForegroundColor Cyan
 $decodDir = Join-Path (Get-Item $PSScriptRoot).Parent.Parent.Parent.FullName 'Decod'
-if (-not (Test-Path $decodDir)) {
-    $decodDir = 'C:\Users\knyaz\Desktop\Decod'
+if (-not (Test-Path -LiteralPath $decodDir -PathType Container)) {
+    $candidateDirs = @(
+        $(if ($env:DECOD_MCP_PATH) { Split-Path -Parent (Split-Path -Parent $env:DECOD_MCP_PATH) }),
+        (Join-Path $env:USERPROFILE 'Decod'),
+        (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Decod'),
+        (Join-Path $env:USERPROFILE 'projects\Decod')
+    )
+    $decodDir = $candidateDirs | Where-Object { $_ -and (Test-Path (Join-Path $_ 'setup_decod.py')) } | Select-Object -First 1
 }
-if (Test-Path (Join-Path $decodDir 'setup_decod.py')) {
+if ($decodDir -and (Test-Path -LiteralPath (Join-Path $decodDir 'setup_decod.py') -PathType Leaf)) {
     try {
         & python (Join-Path $decodDir 'setup_decod.py') --install-all
         Write-Host "✓ Decod environment ready" -ForegroundColor Green
     } catch {
         Write-Host "⚠ Could not run setup_decod.py: $_" -ForegroundColor Yellow
     }
+}
+
+# 7. Download latest Decod and Designatio modules
+$modulesDir = Join-Path $env:LOCALAPPDATA 'Mnemosyne\modules'
+New-Item -ItemType Directory -Force -Path $modulesDir | Out-Null
+
+$decodModuleDir = Join-Path $modulesDir 'Decod'
+if (-not (Test-Path (Join-Path $decodModuleDir 'core\mcp_server.py'))) {
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        if (Test-Path (Join-Path $decodModuleDir '.git')) {
+            Push-Location $decodModuleDir
+            try { git pull --ff-only origin main } catch {}
+            finally { Pop-Location }
+        } else {
+            Write-Host "Downloading latest Decod/DFM from GitHub..." -ForegroundColor Cyan
+            git clone --depth 1 https://github.com/VorwerkUa-Studios/DFM.git $decodModuleDir
+        }
+    }
+    if (Test-Path -LiteralPath (Join-Path $decodModuleDir 'setup_decod.py') -PathType Leaf) {
+        try {
+            & python (Join-Path $decodModuleDir 'setup_decod.py') --install-all
+            Write-Host "✓ Latest Decod environment ready" -ForegroundColor Green
+        } catch {
+            Write-Host "⚠ Could not set up latest Decod: $_" -ForegroundColor Yellow
+        }
+    }
+}
+
+$designatioModuleDir = Join-Path $modulesDir 'Designatio'
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    if (Test-Path (Join-Path $designatioModuleDir '.git')) {
+        Push-Location $designatioModuleDir
+        try { git pull --ff-only origin main } catch {}
+        finally { Pop-Location }
+    } else {
+        Write-Host "Downloading latest Designatio from GitHub..." -ForegroundColor Cyan
+        git clone --depth 1 https://github.com/VorwerkUa-Studios/Designatio.git $designatioModuleDir
+    }
+}
+if (Test-Path (Join-Path $designatioModuleDir 'pyproject.toml')) {
+    try { & python -m pip install --user -e $designatioModuleDir *> $null } catch {}
 }
 
 Write-Host ""

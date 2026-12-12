@@ -6,8 +6,8 @@
 [![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)](#)
-[![Decod MCP](https://img.shields.io/badge/Decod%20MCP-58%20Tools-purple.svg)](https://github.com/VorwerkUa2/DFM)
-[![Release](https://img.shields.io/badge/Release-v0.1.0-brightgreen.svg)](https://github.com/VorwerkUa2/Mnemosyne/releases/tag/v0.1.0)
+[![Decod MCP](https://img.shields.io/badge/Decod%20MCP-57%20Tools-purple.svg)](https://github.com/VorwerkUa-Studios/DFM)
+[![Release](https://img.shields.io/badge/Release-v0.1.1-brightgreen.svg)](https://github.com/VorwerkUa-Studios/Mnemosyne/releases/tag/v0.1.1)
 [![AI Engine](https://img.shields.io/badge/AI%20Engine-LM%20Studio-blue.svg)](SETUP_GUIDE.md)
 
 [**🇺🇦 Українська версія**](#-українська-версія) | [**🇬🇧 English Version**](#-english-version)
@@ -21,14 +21,14 @@
 ### ⚡ Швидкий старт
 
 #### 🪟 Windows 10 / 11
-1. Завантажте готовий автономний інсталятор: 👉 **[Mnemosyne-Setup.exe (v0.1.0)](https://github.com/VorwerkUa2/Mnemosyne/releases/tag/v0.1.0)** (10.8 МБ).
+1. Завантажте готовий автономний інсталятор: 👉 **[Mnemosyne-Setup.exe (v0.1.1)](https://github.com/VorwerkUa-Studios/Mnemosyne/releases/tag/v0.1.1)**.
 2. Запустіть файл — програма автоматично розпакується в `%LOCALAPPDATA%\Programs\Mnemosyne`, створить ярлики на Робочому столі та в Меню «Пуск» і налаштує деінсталятор.
 3. Або запустіть скрипт `install.bat` у корені репозиторію.
 
 #### 🐧 Linux (Void Linux, Fedora, Arch, Ubuntu/Debian)
 Встановлення **однією командою** в терміналі:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VorwerkUa2/Mnemosyne/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/VorwerkUa-Studios/Mnemosyne/main/install.sh | sh
 ```
 Скрипт автоматично виявить ваш пакетний менеджер (`xbps`, `dnf`, `pacman`, `apt`), встановить необхідні графічні залежності Wayland/X11, помістить бінарник у `~/.local/bin/mnemosyne` та створить `.desktop`-ярлик у системному меню програм.
 
@@ -47,8 +47,10 @@ curl -fsSL https://raw.githubusercontent.com/VorwerkUa2/Mnemosyne/main/install.s
 - **🤖 Локальний AI через LM Studio**:
   - Потокова генерація відповіді в реальному часі з відображенням поточного інструмента та можливістю скасування в 1 клік.
   - Mnemosyne автоматично перевіряє `http://127.0.0.1:1234` під час запуску, знаходить завантажені моделі та дозволяє вибрати модель для чату.
+  - У чаті можна залишити одну універсальну модель або вибрати автоматичну маршрутизацію чи модель вручну для коду, зображень і Decod. Моделі призначаються в налаштуваннях; незадані ролі використовують універсальну модель. Автомаршрут працює локальними правилами за текстом запиту та вкладеннями, без окремого запиту до моделі; на один запит обирається одна модель, а не запускаються паралельні агенти.
   - Усі запити йдуть до локального API; підписка на зовнішній API не потрібна. LM Studio має бути запущений із завантаженою моделлю та Anthropic-compatible API.
   - Ollama можна підключити як локальну альтернативу, якщо потрібні маршрути `/v1/models` і `/v1/messages`.
+  - У бічній панелі чати згруповані під своїми проєктами. Кнопка «Створити проєкт» дозволяє вибрати наявну папку, створити нову або почати чат без папки; папку можна прив’язати пізніше.
 
 - **🛡 Безпека та Режими агента**:
   - **📋 План (Plan Mode)**: Тільки читання (`Read`, `Glob`, `Grep`). Зміни файлів заблоковані.
@@ -83,14 +85,14 @@ curl -fsSL https://raw.githubusercontent.com/VorwerkUa2/Mnemosyne/main/install.s
 ### ⚡ Quick Start
 
 #### 🪟 Windows 10 / 11
-1. Download the standalone 1-click installer: 👉 **[Mnemosyne-Setup.exe (v0.1.0)](https://github.com/VorwerkUa2/Mnemosyne/releases/tag/v0.1.0)** (10.8 MB).
+1. Download the standalone 1-click installer: 👉 **[Mnemosyne-Setup.exe (v0.1.1)](https://github.com/VorwerkUa-Studios/Mnemosyne/releases/tag/v0.1.1)**.
 2. Run the executable — it extracts into `%LOCALAPPDATA%\Programs\Mnemosyne`, creates Desktop & Start Menu shortcuts, and registers a standard uninstaller in Windows Settings.
 3. Or double-click `install.bat` in the repository root.
 
 #### 🐧 Linux (Void Linux, Fedora, Arch, Ubuntu/Debian)
 Install with **a single terminal command**:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VorwerkUa2/Mnemosyne/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/VorwerkUa-Studios/Mnemosyne/main/install.sh | sh
 ```
 The script auto-detects your package manager (`xbps`, `dnf`, `pacman`, `apt`), installs Wayland/X11 runtime dependencies, installs the binary to `~/.local/bin/mnemosyne`, and sets up the `.desktop` launcher.
 
@@ -109,8 +111,10 @@ The script auto-detects your package manager (`xbps`, `dnf`, `pacman`, `apt`), i
 - **🤖 Local AI with LM Studio**:
   - Real-time streaming output displaying active tool calls with instant 1-click request cancellation.
   - Mnemosyne checks `http://127.0.0.1:1234` on startup, discovers loaded models, and lets you select one in chat.
+  - Choose one universal model, automatic routing, or manually route requests to coding, image, and Decod models. Assign role models in Settings; unassigned roles fall back to the universal model. Automatic routing uses local prompt and attachment rules and makes no extra model request; each request uses one model rather than spawning parallel agents.
   - All requests go to the local API; no external model API subscription is required. LM Studio must be running with a model loaded and its Anthropic-compatible API enabled.
   - Ollama can be used as an optional local alternative with `/v1/models` and `/v1/messages` routes.
+  - The sidebar groups chats under their projects. **Create project** lets you select an existing folder, create a new folder, or start a chat-only project and attach a folder later.
 
 - **🛡 Safety & Agent Modes**:
   - **📋 Plan Mode**: Read-only operations (`Read`, `Glob`, `Grep`). All file modifications are strictly blocked.
@@ -142,7 +146,7 @@ The script auto-detects your package manager (`xbps`, `dnf`, `pacman`, `apt`), i
 
 ```bash
 # Clone the repository / Клонування репозиторію
-git clone https://github.com/VorwerkUa2/Mnemosyne.git
+git clone https://github.com/VorwerkUa-Studios/Mnemosyne.git
 cd Mnemosyne
 
 # Run development build / Запуск у режимі розробки

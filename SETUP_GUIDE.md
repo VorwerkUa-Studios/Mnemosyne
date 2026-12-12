@@ -24,7 +24,7 @@
 #### 🐧 Linux (Void Linux, Fedora, Arch, Ubuntu/Debian)
 Встановлення виконується **однією командою в терміналі**:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VorwerkUa2/Mnemosyne/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/VorwerkUa-Studios/Mnemosyne/main/install.sh | sh
 ```
 Скрипт автоматично:
 - Визначає дистрибутив і пакетний менеджер:
@@ -142,7 +142,7 @@ Install Mnemosyne using one of two options:
 #### 🐧 Linux (Void Linux, Fedora, Arch, Ubuntu/Debian)
 Install with **a single terminal command**:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/VorwerkUa2/Mnemosyne/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/VorwerkUa-Studios/Mnemosyne/main/install.sh | sh
 ```
 The installer automatically:
 - Detects your Linux distribution and package manager:

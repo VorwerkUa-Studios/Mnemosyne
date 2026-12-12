@@ -1,6 +1,6 @@
 [package]
 name = "mnemosyne"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "A cross-platform desktop workspace for Claude Code"
 

@@ -29,7 +29,8 @@ const MAX_ATTACHMENT_BYTES: u64 = 512 * 1024;
 const MAX_STAGED_ATTACHMENT_BYTES: u64 = 20 * 1024 * 1024;
 const MAX_ATTACHMENT_CHARS: usize = 40_000;
 const MAX_INLINE_ATTACHMENT_CHARS: usize = 32_000;
-const MAX_CONVERSATION_CHARS: usize = 48_000;
+const MAX_CONVERSATION_CHARS: usize = 24_000;
+const AUTO_CONTEXT_RECENT_USER_TURNS: usize = 10;
 const MAX_MEMORY_SUMMARY_CHARS: usize = 8_000;
 const MAX_MEMORY_INPUT_CHARS: usize = 20_000;
 const MAX_MEMORY_MESSAGES_PER_UPDATE: usize = 8;
@@ -37,6 +38,9 @@ const MAX_KNOWLEDGE_GRAPH_NODES: usize = 128;
 const MAX_KNOWLEDGE_GRAPH_EDGES: usize = 512;
 const MAX_KNOWLEDGE_GRAPH_CONTEXT_CHARS: usize = 4_000;
 const MAX_KNOWLEDGE_GRAPH_INPUT_CHARS: usize = 8_000;
+const MIN_WORKSPACE_SIDEBAR_WIDTH: f32 = 240.0;
+const DEFAULT_WORKSPACE_SIDEBAR_WIDTH: f32 = 300.0;
+const MAX_WORKSPACE_SIDEBAR_WIDTH: f32 = 500.0;
 const MAX_PROJECT_FILE_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_FILE_UNDO_BYTES_PER_FILE: usize = 512 * 1024;
 const MAX_FILE_UNDO_BYTES_PER_TURN: usize = 2 * 1024 * 1024;
@@ -77,7 +81,6 @@ struct L {
     pub app_subtitle: &'static str,
     pub settings_btn: &'static str,
     pub plugins_btn: &'static str,
-    pub add_folder: &'static str,
     pub add_project: &'static str,
     pub projects_heading: &'static str,
     pub new_chat: &'static str,
@@ -104,7 +107,6 @@ struct L {
     pub confirm_edit_send: &'static str,
     pub confirm_regenerate: &'static str,
     pub you_label: &'static str,
-    pub claude_label: &'static str,
     pub thinking_label: &'static str,
     pub no_project: &'static str,
     pub select_or_create: &'static str,
@@ -136,7 +138,6 @@ struct L {
     pub mode_section: &'static str,
     pub mode_plan: &'static str,
     pub mode_turbo: &'static str,
-    pub context_section: &'static str,
     pub close_btn: &'static str,
     // Confirmations
     pub confirm_delete_chat: &'static str,
@@ -181,22 +182,21 @@ struct L {
 
 const UK: L = L {
     app_subtitle: "Твій простір для вайбкодингу",
-    settings_btn: "⚙  Налаштування",
-    plugins_btn: "🔌  Плагіни Claude Code",
-    add_folder: "+ Папка",
-    add_project: "+ Проєкт",
+    settings_btn: "Налаштування",
+    plugins_btn: "Плагіни Claude Code",
+    add_project: "Створити проєкт",
     projects_heading: "Проєкти",
     new_chat: "+ Новий чат",
     no_chats: "Немає чатів. Натисни «+ Новий чат».",
     chat_placeholder: "Напиши запит… (Shift+Enter — новий рядок, Enter — надіслати)",
-    send_btn: "Надіслати ↵",
-    cancel_btn: "✕ Скасувати",
-    attach_btn: "📎 Прикріпити файл",
-    export_chat: "⬇ Експортувати чат",
-    clear_history: "🗑 Очистити історію",
-    delete_chat: "✕ Видалити чат",
-    rename_chat: "✎ Перейменувати",
-    copy_msg: "📋 Копіювати",
+    send_btn: "Надіслати",
+    cancel_btn: "Скасувати",
+    attach_btn: "Прикріпити файл",
+    export_chat: "Експортувати чат",
+    clear_history: "Очистити історію",
+    delete_chat: "Видалити чат",
+    rename_chat: "Перейменувати",
+    copy_msg: "Копіювати",
     message_actions_hint: "ПКМ — дії з повідомленням",
     edit_resend_message: "Редагувати й надіслати знову",
     regenerate_response: "Редагувати запит і перегенерувати",
@@ -209,15 +209,14 @@ const UK: L = L {
     confirm_edit_send: "Створити гілку й надіслати",
     confirm_regenerate: "Створити гілку й перегенерувати",
     you_label: "Ти",
-    claude_label: "Claude",
     thinking_label: "Думаю…",
     no_project: "Немає проєкту",
     select_or_create: "Вибери або створи проєкт на бічній панелі.",
     settings_title: "Налаштування",
     lang_label: "Мова / Language",
     theme_label: "Тема",
-    theme_dark: "🌙 Темна",
-    theme_light: "☀ Світла",
+    theme_dark: "Темна",
+    theme_light: "Світла",
     claude_cli_section: "Claude Code CLI",
     claude_cli_found: "✓ Знайдено",
     claude_cli_missing: "✗ Не знайдено",
@@ -238,9 +237,8 @@ const UK: L = L {
     designatio_figma_token_saved: "✓ Особистий Figma token збережено у сховищі ОС",
     model_section: "Модель Claude",
     mode_section: "Режим агента",
-    mode_plan: "📋 Планування (тільки читання)",
-    mode_turbo: "⚡ Turbo (редагування файлів з підтвердженням)",
-    context_section: "Контекст розмови",
+    mode_plan: "Планування (тільки читання)",
+    mode_turbo: "Turbo (редагування файлів з підтвердженням)",
     close_btn: "Закрити",
     confirm_delete_chat: "Видалити цей чат та всі його повідомлення?",
     confirm_clear_chat: "Очистити всю історію цього чату?",
@@ -248,23 +246,23 @@ const UK: L = L {
     yes_btn: "Так",
     cancel_confirm: "Скасувати",
     files_heading: "Файли проєкту",
-    file_save: "💾 Зберегти",
-    file_preview: "👁 Перегляд",
-    file_edit: "✎ Редагувати",
+    file_save: "Зберегти",
+    file_preview: "Перегляд",
+    file_edit: "Редагувати",
     file_filter: "Фільтр…",
     approval_title: "Запит на зміну файлу",
     approval_allow: "✓ Дозволити",
     approval_deny: "✕ Відхилити",
     plan_hint: "Claude лише читає й аналізує файли — без змін.",
     turbo_hint: "Claude може редагувати файли. Кожна зміна потребує підтвердження.",
-    superpowers_section: "⚡ Суперсили кодингу (Vibe-Coding)",
+    superpowers_section: "Суперсили кодингу (Vibe-Coding)",
     caveman_mode: "Режим Caveman (економія токенів)",
     caveman_hint: "Максимально лаконічні відповіді без «води» та ввічливих прелюдій. Економить до 40% токенів.",
     karpathy_rules: "Принципи Карпатого (Karpathy Rules)",
     karpathy_hint: "YAGNI, мінімум непотрібних абстракцій, перевірка компілятором, атомарні diffs.",
     auto_rules_btn: "Оновити правила проєкту (.claude/CLAUDE.md)",
     auto_rules_success: "✓ Правила успішно створено у .claude/CLAUDE.md",
-    check_diagnostics_btn: "🔍 Перевірити діагностику",
+    check_diagnostics_btn: "Перевірити діагностику",
     check_diagnostics_hint: "Запуск перевірки синтаксису й компілятора (cargo check / pyright) без витрати токенів.",
     local_model_section: "Локальна модель (LM Studio / Ollama)",
     local_model_url: "URL сервера",
@@ -279,22 +277,21 @@ const UK: L = L {
 
 const EN: L = L {
     app_subtitle: "Your vibe-coding workspace",
-    settings_btn: "⚙  Settings",
-    plugins_btn: "🔌  Claude Code Plugins",
-    add_folder: "+ Folder",
-    add_project: "+ Project",
+    settings_btn: "Settings",
+    plugins_btn: "Claude Code Plugins",
+    add_project: "Create project",
     projects_heading: "Projects",
     new_chat: "+ New chat",
     no_chats: "No chats. Click «+ New chat».",
     chat_placeholder: "Type a message… (Shift+Enter = newline, Enter = send)",
-    send_btn: "Send ↵",
-    cancel_btn: "✕ Cancel",
-    attach_btn: "📎 Attach file",
-    export_chat: "⬇ Export chat",
-    clear_history: "🗑 Clear history",
-    delete_chat: "✕ Delete chat",
-    rename_chat: "✎ Rename",
-    copy_msg: "📋 Copy",
+    send_btn: "Send",
+    cancel_btn: "Cancel",
+    attach_btn: "Attach file",
+    export_chat: "Export chat",
+    clear_history: "Clear history",
+    delete_chat: "Delete chat",
+    rename_chat: "Rename",
+    copy_msg: "Copy",
     message_actions_hint: "Right-click for message actions",
     edit_resend_message: "Edit and resend",
     regenerate_response: "Edit prompt and regenerate",
@@ -307,15 +304,14 @@ const EN: L = L {
     confirm_edit_send: "Create branch and send",
     confirm_regenerate: "Create branch and regenerate",
     you_label: "You",
-    claude_label: "Claude",
     thinking_label: "Thinking…",
     no_project: "No project",
     select_or_create: "Select or create a project in the sidebar.",
     settings_title: "Settings",
     lang_label: "Мова / Language",
     theme_label: "Theme",
-    theme_dark: "🌙 Dark",
-    theme_light: "☀ Light",
+    theme_dark: "Dark",
+    theme_light: "Light",
     claude_cli_section: "Claude Code CLI",
     claude_cli_found: "✓ Found",
     claude_cli_missing: "✗ Not found",
@@ -336,9 +332,8 @@ const EN: L = L {
     designatio_figma_token_saved: "✓ Personal Figma token is stored in the OS credential store",
     model_section: "Claude Model",
     mode_section: "Agent mode",
-    mode_plan: "📋 Plan (read-only)",
-    mode_turbo: "⚡ Turbo (file edits with confirmation)",
-    context_section: "Conversation context",
+    mode_plan: "Plan (read-only)",
+    mode_turbo: "Turbo (file edits with confirmation)",
     close_btn: "Close",
     confirm_delete_chat: "Delete this chat and all its messages?",
     confirm_clear_chat: "Clear all messages in this chat?",
@@ -346,23 +341,23 @@ const EN: L = L {
     yes_btn: "Yes",
     cancel_confirm: "Cancel",
     files_heading: "Project files",
-    file_save: "💾 Save",
-    file_preview: "👁 Preview",
-    file_edit: "✎ Edit",
+    file_save: "Save",
+    file_preview: "Preview",
+    file_edit: "Edit",
     file_filter: "Filter…",
     approval_title: "File change request",
     approval_allow: "✓ Allow",
     approval_deny: "✕ Deny",
     plan_hint: "Claude only reads and analyses files — no changes.",
     turbo_hint: "Claude can edit files. Each change requires confirmation.",
-    superpowers_section: "⚡ Coding Superpowers (Vibe-Coding)",
+    superpowers_section: "Coding Superpowers (Vibe-Coding)",
     caveman_mode: "Caveman Mode (Token Saver)",
     caveman_hint: "Ultra-concise output without filler or polite pleasantries. Saves up to 40% tokens.",
     karpathy_rules: "Karpathy Engineering Rules",
     karpathy_hint: "YAGNI, minimal abstractions, compiler verification, atomic diffs.",
     auto_rules_btn: "Update Project Rules (.claude/CLAUDE.md)",
     auto_rules_success: "✓ Rules successfully written to .claude/CLAUDE.md",
-    check_diagnostics_btn: "🔍 Check Diagnostics",
+    check_diagnostics_btn: "Check Diagnostics",
     check_diagnostics_hint: "Run compiler & syntax checks (cargo check / pyright) with 0 token cost.",
     local_model_section: "Local Model (LM Studio / Ollama)",
     local_model_url: "Server URL",
@@ -387,7 +382,6 @@ struct AppState {
     local_model: LocalModelSettings,
     agent_mode: AgentMode,
     claude_model: ClaudeModel,
-    context_limit: ConversationContextLimit,
     #[serde(default = "default_true")]
     decod_mcp_enabled: bool,
     #[serde(default = "default_decod_path")]
@@ -406,26 +400,75 @@ struct AppState {
     lang: AppLang,
     #[serde(default = "default_dark_theme")]
     dark_theme: bool,
+    #[serde(default = "default_workspace_sidebar_width")]
+    workspace_sidebar_width: f32,
 }
 
 fn default_dark_theme() -> bool { true }
 fn default_true() -> bool { true }
-fn python_executable() -> &'static str {
-    if cfg!(windows) {
-        "python"
+fn default_workspace_sidebar_width() -> f32 {
+    DEFAULT_WORKSPACE_SIDEBAR_WIDTH
+}
+fn normalize_workspace_sidebar_width(width: f32) -> f32 {
+    if width.is_finite() {
+        width.clamp(MIN_WORKSPACE_SIDEBAR_WIDTH, MAX_WORKSPACE_SIDEBAR_WIDTH)
     } else {
-        "python3"
+        DEFAULT_WORKSPACE_SIDEBAR_WIDTH
+    }
+}
+fn python_executable() -> String {
+    let candidates = if cfg!(windows) {
+        vec!["python", "python3", "py"]
+    } else {
+        vec!["python3", "python"]
+    };
+    for candidate in candidates {
+        if silent_command(candidate)
+            .arg("--version")
+            .output()
+            .map(|output| output.status.success())
+            .unwrap_or(false)
+        {
+            return candidate.to_string();
+        }
+    }
+    if cfg!(windows) {
+        "python".to_string()
+    } else {
+        "python3".to_string()
     }
 }
 
 fn default_decod_path() -> String {
-    let candidates = [
-        dirs::desktop_dir().map(|path| path.join("Decod").join("core").join("mcp_server.py")),
-        dirs::home_dir().map(|path| path.join("Decod").join("core").join("mcp_server.py")),
-        std::env::current_dir()
-            .ok()
-            .map(|path| path.join("Decod").join("core").join("mcp_server.py")),
-    ];
+    let mut candidates = Vec::new();
+    if let Ok(path) = std::env::var("DECOD_MCP_PATH") {
+        candidates.push(PathBuf::from(path));
+    }
+    if let Some(path) = dirs::desktop_dir() {
+        candidates.push(path.join("Decod").join("core").join("mcp_server.py"));
+    }
+    if let Some(path) = dirs::data_local_dir() {
+        candidates.push(path.join("Mnemosyne").join("modules").join("Decod").join("core").join("mcp_server.py"));
+    }
+    if let Some(path) = dirs::home_dir() {
+        candidates.push(path.join("Decod").join("core").join("mcp_server.py"));
+        candidates.push(path.join("projects").join("Decod").join("core").join("mcp_server.py"));
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+            candidates.push(PathBuf::from(xdg).join("Decod").join("core").join("mcp_server.py"));
+        }
+    }
+    if let Ok(path) = std::env::current_dir() {
+        candidates.push(path.join("Decod").join("core").join("mcp_server.py"));
+        candidates.push(path.join("..").join("Decod").join("core").join("mcp_server.py"));
+    }
+    if let Ok(path) = std::env::current_exe() {
+        if let Some(parent) = path.parent() {
+            candidates.push(parent.join("Decod").join("core").join("mcp_server.py"));
+            if let Some(repo) = parent.parent() {
+                candidates.push(repo.join("Decod").join("core").join("mcp_server.py"));
+            }
+        }
+    }
     let fallback = dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("Decod")
@@ -433,7 +476,6 @@ fn default_decod_path() -> String {
         .join("mcp_server.py");
     candidates
         .into_iter()
-        .flatten()
         .find(|path| path.is_file())
         .unwrap_or(fallback)
         .to_string_lossy()
@@ -441,19 +483,40 @@ fn default_decod_path() -> String {
 }
 
 fn default_designatio_path() -> String {
-    let candidates = [
-        dirs::desktop_dir().map(|path| path.join("Designatio")),
-        dirs::home_dir().map(|path| path.join("Designatio")),
-        std::env::current_dir()
-            .ok()
-            .map(|path| path.join("Designatio")),
-    ];
+    let mut candidates = Vec::new();
+    if let Ok(path) = std::env::var("DESIGNATIO_PATH") {
+        candidates.push(PathBuf::from(path));
+    }
+    if let Some(path) = dirs::desktop_dir() {
+        candidates.push(path.join("Designatio"));
+    }
+    if let Some(path) = dirs::data_local_dir() {
+        candidates.push(path.join("Mnemosyne").join("modules").join("Designatio"));
+    }
+    if let Some(path) = dirs::home_dir() {
+        candidates.push(path.join("Designatio"));
+        candidates.push(path.join("projects").join("Designatio"));
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+            candidates.push(PathBuf::from(xdg).join("Designatio"));
+        }
+    }
+    if let Ok(path) = std::env::current_dir() {
+        candidates.push(path.join("Designatio"));
+        candidates.push(path.join("..").join("Designatio"));
+    }
+    if let Ok(path) = std::env::current_exe() {
+        if let Some(parent) = path.parent() {
+            candidates.push(parent.join("Designatio"));
+            if let Some(repo) = parent.parent() {
+                candidates.push(repo.join("Designatio"));
+            }
+        }
+    }
     let fallback = dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("Designatio");
     candidates
         .into_iter()
-        .flatten()
         .find(|path| path.is_dir())
         .unwrap_or(fallback)
         .to_string_lossy()
@@ -469,7 +532,6 @@ impl Default for AppState {
             local_model: LocalModelSettings::default(),
             agent_mode: AgentMode::Turbo,
             claude_model: ClaudeModel::Sonnet,
-            context_limit: ConversationContextLimit::Last10Turns,
             decod_mcp_enabled: true,
             decod_mcp_path: default_decod_path(),
             designatio_mcp_enabled: true,
@@ -479,6 +541,7 @@ impl Default for AppState {
             auto_rules_provision: true,
             lang: AppLang::Uk,
             dark_theme: true,
+            workspace_sidebar_width: DEFAULT_WORKSPACE_SIDEBAR_WIDTH,
         }
     }
 }
@@ -488,8 +551,26 @@ impl Default for AppState {
 struct LocalModelSettings {
     base_url: String,
     model_name: String,
+    #[serde(default)]
+    routing_mode: ModelRoutingMode,
+    #[serde(default)]
+    coding_model: String,
+    #[serde(default)]
+    vision_model: String,
+    #[serde(default)]
+    decod_model: String,
     connected: bool,
     ready_models: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+enum ModelRoutingMode {
+    #[default]
+    Universal,
+    Automatic,
+    Coding,
+    Vision,
+    Decod,
 }
 
 impl Default for LocalModelSettings {
@@ -497,17 +578,229 @@ impl Default for LocalModelSettings {
         Self {
             base_url: "http://127.0.0.1:1234".to_owned(),
             model_name: String::new(),
+            routing_mode: ModelRoutingMode::Universal,
+            coding_model: String::new(),
+            vision_model: String::new(),
+            decod_model: String::new(),
             connected: false,
             ready_models: Vec::new(),
         }
     }
 }
 
+fn configured_role_model<'a>(
+    candidate: &'a str,
+    settings: &'a LocalModelSettings,
+) -> Option<&'a str> {
+    let candidate = candidate.trim();
+    if candidate.is_empty()
+        || !settings.ready_models.iter().any(|model| model == candidate)
+    {
+        return None;
+    }
+    Some(candidate)
+}
+
+fn universal_model(settings: &LocalModelSettings) -> Option<&str> {
+    configured_role_model(&settings.model_name, settings)
+        .or_else(|| settings.ready_models.first().map(String::as_str))
+}
+
+fn is_image_attachment(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"
+            )
+        })
+}
+
+fn choose_local_model<'a>(
+    settings: &'a LocalModelSettings,
+    prompt: &str,
+    attachments: &[PathBuf],
+) -> Option<&'a str> {
+    let requested_role = match settings.routing_mode {
+        ModelRoutingMode::Universal => None,
+        ModelRoutingMode::Coding => Some(&settings.coding_model),
+        ModelRoutingMode::Vision => Some(&settings.vision_model),
+        ModelRoutingMode::Decod => Some(&settings.decod_model),
+        ModelRoutingMode::Automatic => {
+            let prompt = prompt.to_lowercase();
+            if attachments.iter().any(|path| is_image_attachment(path))
+                || [
+                    "image",
+                    "screenshot",
+                    "picture",
+                    "photo",
+                    "зображ",
+                    "скриншот",
+                    "макет",
+                    "фото",
+                ]
+                .iter()
+                .any(|keyword| prompt.contains(keyword))
+            {
+                Some(&settings.vision_model)
+            } else if [
+                "decod",
+                "reverse engineering",
+                "binary",
+                "disassembl",
+                "decompil",
+                "декод",
+                "реверс",
+                "бінар",
+                "дизасемб",
+                "декомпіля",
+                "dll",
+                "ue4ss",
+            ]
+            .iter()
+            .any(|keyword| prompt.contains(keyword))
+            {
+                Some(&settings.decod_model)
+            } else if [
+                "code",
+                "implement",
+                "fix",
+                "add",
+                "create",
+                "write",
+                "debug",
+                "refactor",
+                "program",
+                "build",
+                "change",
+                "improve",
+                "modify",
+                "код",
+                "реаліз",
+                "виправ",
+                "додай",
+                "створи",
+                "напиши",
+                "зміни",
+                "покращ",
+                "перероб",
+                "помилк",
+                "дебаг",
+                "рефактор",
+                "функці",
+                "зроби",
+            ]
+            .iter()
+            .any(|keyword| prompt.contains(keyword))
+            {
+                Some(&settings.coding_model)
+            } else {
+                None
+            }
+        }
+    };
+
+    requested_role
+        .and_then(|model| configured_role_model(model, settings))
+        .or_else(|| universal_model(settings))
+}
+
+fn model_profile_selector(
+    ui: &mut egui::Ui,
+    id: &str,
+    label: &str,
+    selection: &mut String,
+    models: &[String],
+    lang: AppLang,
+) -> bool {
+    let placeholder = if lang == AppLang::En {
+        "Use universal model"
+    } else {
+        "Універсальна модель"
+    };
+    let selected = if selection.trim().is_empty() {
+        placeholder.to_owned()
+    } else {
+        selection.clone()
+    };
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.label(label);
+        egui::ComboBox::from_id_salt(id)
+            .selected_text(selected)
+            .show_ui(ui, |ui| {
+                if ui
+                    .selectable_label(selection.trim().is_empty(), placeholder)
+                    .clicked()
+                {
+                    selection.clear();
+                    changed = true;
+                }
+                for model in models {
+                    if ui
+                        .selectable_label(selection == model, model)
+                        .clicked()
+                    {
+                        *selection = model.clone();
+                        changed = true;
+                    }
+                }
+            });
+    });
+    changed
+}
+
+fn local_agent_nickname(settings: &LocalModelSettings, lang: AppLang) -> String {
+    if !settings.connected {
+        return if lang == AppLang::En {
+            "Local AI".to_owned()
+        } else {
+            "Локальний ШІ".to_owned()
+        };
+    }
+
+    let selected = settings.model_name.trim();
+    let model_name = if selected.is_empty() {
+        settings
+            .ready_models
+            .first()
+            .map(String::as_str)
+            .unwrap_or_default()
+    } else {
+        selected
+    };
+    model_nickname(model_name, lang)
+}
+
+fn model_nickname(model_name: &str, lang: AppLang) -> String {
+    let fallback = if lang == AppLang::En {
+        "Local AI"
+    } else {
+        "Локальний ШІ"
+    };
+    let nickname = model_name
+        .rsplit(|character| character == '/' || character == '\\')
+        .next()
+        .unwrap_or_default()
+        .trim();
+    if nickname.is_empty() {
+        return fallback.to_owned();
+    }
+
+    let mut shortened: String = nickname.chars().take(24).collect();
+    if nickname.chars().count() > 24 {
+        shortened.push_str("...");
+    }
+    shortened
+}
+
 #[derive(Serialize, Deserialize)]
 struct Project {
     id: String,
     name: String,
-    path: PathBuf,
+    #[serde(default)]
+    path: Option<PathBuf>,
     chats: Vec<Chat>,
     #[serde(default)]
     knowledge_graph: KnowledgeGraph,
@@ -541,6 +834,8 @@ struct Chat {
     id: String,
     title: String,
     messages: Vec<Message>,
+    #[serde(default)]
+    assistant_models: Vec<Option<String>>,
     #[serde(default)]
     turn_file_undo: Vec<TurnFileUndo>,
     #[serde(default)]
@@ -634,42 +929,11 @@ impl ClaudeModel {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
-enum ConversationContextLimit {
-    Last5Turns,
-    #[default]
-    Last10Turns,
-    Last20Turns,
-    Last40Turns,
-    All,
-}
-
-impl ConversationContextLimit {
-    fn user_turns(self) -> Option<usize> {
-        match self {
-            Self::Last5Turns => Some(5),
-            Self::Last10Turns => Some(10),
-            Self::Last20Turns => Some(20),
-            Self::Last40Turns => Some(40),
-            Self::All => None,
-        }
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Last5Turns => "5 останніх запитів",
-            Self::Last10Turns => "10 останніх запитів",
-            Self::Last20Turns => "20 останніх запитів",
-            Self::Last40Turns => "40 останніх запитів",
-            Self::All => "Уся історія",
-        }
-    }
-}
-
 struct ClaudeResult {
     project_id: String,
     chat_id: String,
     user_message_index: usize,
+    model_name: String,
     result: Result<String, String>,
     cancelled: bool,
     memory_update: Option<(String, usize)>,
@@ -687,7 +951,39 @@ struct ClaudeStreamChunk {
 
 enum ClaudeStreamUpdate {
     Text(String),
-    Tool(String),
+    Tool(AgentActivity),
+    ToolFinished(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AgentActivityStatus {
+    Running,
+    Complete,
+    Stopped,
+    Failed,
+}
+
+#[derive(Clone)]
+struct AgentActivity {
+    id: Option<String>,
+    name: String,
+    target: Option<String>,
+    status: AgentActivityStatus,
+}
+
+enum ClaudeToolEvent {
+    Started {
+        id: Option<String>,
+        name: String,
+    },
+    Calls(Vec<ClaudeToolCall>),
+    Finished(Vec<String>),
+}
+
+struct ClaudeToolCall {
+    id: Option<String>,
+    name: String,
+    input: serde_json::Value,
 }
 
 struct FileChangeApproval {
@@ -789,6 +1085,8 @@ enum ProjectDocumentKind {
 
 struct MnemosyneApp {
     state: AppState,
+    workspace_sidebar_drag_active: bool,
+    viewport_first_frame: bool,
     draft: String,
     pending_attachments: Vec<PathBuf>,
     new_project_name: String,
@@ -822,6 +1120,9 @@ struct MnemosyneApp {
     busy: bool,
     streaming_content: String,
     current_tool: Option<String>,
+    current_model_name: Option<String>,
+    agent_activity: Vec<AgentActivity>,
+    activity_chat: Option<(String, String)>,
     active_request: Option<(String, String)>,
     active_child: Arc<Mutex<Option<GroupChild>>>,
     cancel_requested: Arc<AtomicBool>,
@@ -879,6 +1180,8 @@ impl MnemosyneApp {
             };
         Self {
             state,
+            workspace_sidebar_drag_active: false,
+            viewport_first_frame: true,
             draft: String::new(),
             pending_attachments: Vec::new(),
             new_project_name: String::new(),
@@ -915,6 +1218,9 @@ impl MnemosyneApp {
             busy: false,
             streaming_content: String::new(),
             current_tool: None,
+            current_model_name: None,
+            agent_activity: Vec::new(),
+            activity_chat: None,
             active_request: None,
             active_child: Arc::new(Mutex::new(None)),
             cancel_requested: Arc::new(AtomicBool::new(false)),
@@ -965,16 +1271,16 @@ impl MnemosyneApp {
     }
 
     fn refresh_project_files(&mut self) {
-        let Some(project) = self
+        let Some(project_root) = self
             .selected_project()
-            .map(|project| (project.id.clone(), project.path.clone()))
+            .and_then(|project| project.path.clone())
         else {
             self.project_files.clear();
             self.project_files_truncated = false;
             self.open_project_file = None;
             return;
         };
-        match list_project_files(&project.1) {
+        match list_project_files(&project_root) {
             Ok(list) => {
                 self.project_files = list.files;
                 self.project_files_truncated = list.truncated;
@@ -984,11 +1290,297 @@ impl MnemosyneApp {
         }
     }
 
+    fn show_project_files_panel(&mut self, ctx: &egui::Context) {
+        if !self.show_project_files {
+            return;
+        }
+        if self
+            .selected_project()
+            .is_some_and(|project| project.path.is_none())
+        {
+            self.show_project_files = false;
+            self.status = Some("Спершу прив’яжіть папку до цього проєкту.".to_owned());
+            return;
+        }
+
+        let is_english = self.state.lang == AppLang::En;
+        let project_name = self.selected_project().map(|project| project.name.clone());
+        let mut show_files = true;
+        let mut refresh_files = false;
+        let mut requested_file = None;
+        let mut requested_document = None;
+        let mut save_file = false;
+
+        egui::SidePanel::right("project_files_dock")
+            .default_width(440.0)
+            .width_range(300.0..=720.0)
+            .resizable(true)
+            .frame(
+                egui::Frame::new()
+                    .fill(if self.state.dark_theme {
+                        egui::Color32::from_rgb(14, 19, 31)
+                    } else {
+                        egui::Color32::from_rgb(249, 250, 253)
+                    })
+                    .inner_margin(egui::Margin::symmetric(12, 10))
+                    .stroke(egui::Stroke::new(
+                        1.0,
+                        if self.state.dark_theme {
+                            egui::Color32::from_rgb(31, 41, 59)
+                        } else {
+                            egui::Color32::from_rgb(226, 232, 240)
+                        },
+                    )),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.heading(if is_english {
+                        "Project files"
+                    } else {
+                        "Файли проєкту"
+                    });
+                    if icon_button(
+                        ui,
+                        UiIcon::Refresh,
+                        self.state.dark_theme,
+                        false,
+                        true,
+                    ).on_hover_text(if is_english {
+                        "Refresh file list"
+                    } else {
+                        "Оновити список файлів"
+                    }).clicked() {
+                        refresh_files = true;
+                    }
+                    if icon_button(
+                        ui,
+                        UiIcon::Close,
+                        self.state.dark_theme,
+                        false,
+                        true,
+                    ).on_hover_text(if is_english {
+                        "Close panel"
+                    } else {
+                        "Закрити панель"
+                    }).clicked() {
+                        show_files = false;
+                    }
+                });
+                if let Some(project_name) = &project_name {
+                    ui.weak(project_name);
+                } else {
+                    ui.weak(if is_english {
+                        "Select a project to browse its files."
+                    } else {
+                        "Виберіть проєкт, щоб переглядати його файли."
+                    });
+                    return;
+                }
+
+                ui.horizontal_wrapped(|ui| {
+                    if ui.small_button("+ План").clicked() {
+                        requested_document = Some(ProjectDocumentKind::Plan);
+                    }
+                    if ui.small_button("+ Звіт").clicked() {
+                        requested_document = Some(ProjectDocumentKind::Report);
+                    }
+                    if ui.small_button(if is_english {
+                        "Preview"
+                    } else {
+                        "Перегляд"
+                    }).on_hover_text(if is_english {
+                        "Open Design preview"
+                    } else {
+                        "Відкрити Design preview"
+                    }).clicked() {
+                        if let Some(project_root) = self
+                            .selected_project()
+                            .and_then(|project| project.path.clone())
+                        {
+                            let manifest_root = if project_root.join("mnemosyne-preview.json").is_file() {
+                                project_root.clone()
+                            } else if project_root.join("output").join("react").join("mnemosyne-preview.json").is_file() {
+                                project_root.join("output").join("react")
+                            } else {
+                                project_root.clone()
+                            };
+                            match open_designatio_preview(&manifest_root) {
+                                Ok(entry) => self.status = Some(format!("✓ Design preview opened: {entry}")),
+                                Err(error) => self.status = Some(format!("✗ {error}")),
+                            }
+                        }
+                    }
+                });
+
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.project_file_filter)
+                        .hint_text(if is_english {
+                            "Filter project files"
+                        } else {
+                            "Фільтр файлів"
+                        }),
+                );
+                if self.project_files_truncated {
+                    ui.weak(if is_english {
+                        "Showing the first 2,000 files."
+                    } else {
+                        "Показано перші 2000 файлів."
+                    });
+                }
+                egui::ScrollArea::vertical()
+                    .id_salt("project-file-list")
+                    .max_height((ui.available_height() * 0.32).clamp(110.0, 250.0))
+                    .show(ui, |ui| {
+                        let mut matching_files = 0;
+                        for relative_path in self.project_files.clone() {
+                            if !project_file_matches_filter(
+                                &relative_path,
+                                &self.project_file_filter,
+                            ) {
+                                continue;
+                            }
+                            matching_files += 1;
+                            let is_open = self
+                                .open_project_file
+                                .as_ref()
+                                .is_some_and(|file| file.relative_path == relative_path);
+                            if ui
+                                .selectable_label(is_open, relative_path.to_string_lossy())
+                                .clicked()
+                            {
+                                requested_file = Some(relative_path);
+                            }
+                        }
+                        if matching_files == 0 {
+                            ui.weak(if self.project_files.is_empty() {
+                                if is_english {
+                                    "No project files found."
+                                } else {
+                                    "Файлів проєкту не знайдено."
+                                }
+                            } else if is_english {
+                                "No files match this filter."
+                            } else {
+                                "За цим фільтром нічого не знайдено."
+                            });
+                        }
+                    });
+
+                if let Some(file) = self.open_project_file.as_mut() {
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.strong(file.relative_path.to_string_lossy());
+                        if let Some(image) = &file.image {
+                            ui.weak(format!("{} × {}", image.width, image.height));
+                        } else if file.dirty {
+                            ui.colored_label(
+                                egui::Color32::YELLOW,
+                                if is_english { "Unsaved" } else { "Не збережено" },
+                            );
+                        }
+                    });
+                    if file.image.is_none() {
+                        ui.horizontal(|ui| {
+                            if ui
+                                .button(if file.markdown_preview {
+                                    if is_english { "Edit" } else { "Редагувати" }
+                                } else if is_english {
+                                    "Preview"
+                                } else {
+                                    "Перегляд"
+                                })
+                                .clicked()
+                            {
+                                file.markdown_preview = !file.markdown_preview;
+                            }
+                            if ui
+                                .add_enabled(
+                                    file.dirty,
+                                    egui::Button::new(if is_english { "Save" } else { "Зберегти" }),
+                                )
+                                .clicked()
+                            {
+                                save_file = true;
+                            }
+                        });
+                    }
+                    egui::ScrollArea::both()
+                        .id_salt("project-file-content")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            if let Some(image) = &file.image {
+                                let available = ui.available_size();
+                                let scale = (available.x / image.width as f32)
+                                    .min(available.y / image.height as f32)
+                                    .min(1.0);
+                                let size = egui::vec2(
+                                    image.width as f32 * scale,
+                                    image.height as f32 * scale,
+                                );
+                                ui.image((image.texture.id(), size));
+                            } else if file.markdown_preview {
+                                show_markdown_preview(ui, &file.content);
+                            } else {
+                                let response = ui.add(
+                                    egui::TextEdit::multiline(&mut file.content)
+                                        .font(egui::TextStyle::Monospace)
+                                        .desired_width(f32::INFINITY)
+                                        .desired_rows(20),
+                                );
+                                if response.changed() {
+                                    file.dirty = true;
+                                }
+                            }
+                        });
+                } else {
+                    ui.separator();
+                    ui.weak(if is_english {
+                        "Select a file to open it here."
+                    } else {
+                        "Виберіть файл, щоб відкрити його тут."
+                    });
+                }
+            });
+
+        self.show_project_files = show_files;
+        if refresh_files {
+            self.refresh_project_files();
+        }
+        if let Some(relative_path) = requested_file {
+            self.open_project_file(&relative_path, ctx);
+        }
+        if let Some(kind) = requested_document {
+            if !self.refuse_project_change_with_unsaved_file() {
+                if let Some(project_root) = self
+                    .selected_project()
+                    .and_then(|project| project.path.clone())
+                {
+                    match create_project_markdown_document(&project_root, kind) {
+                        Ok(relative_path) => {
+                            self.refresh_project_files();
+                            self.open_project_file(&relative_path, ctx);
+                        }
+                        Err(error) => self.status = Some(error),
+                    }
+                }
+            }
+        }
+        if save_file {
+            self.save_open_project_file();
+        }
+    }
+
     fn open_project_file(&mut self, relative_path: &Path, ctx: &egui::Context) {
         let Some((project_id, project_root)) = self
             .selected_project()
-            .map(|project| (project.id.clone(), project.path.clone()))
+            .and_then(|project| {
+                project
+                    .path
+                    .clone()
+                    .map(|path| (project.id.clone(), path))
+            })
         else {
+            self.status = Some("Спершу прив’яжіть папку до цього проєкту.".to_owned());
             return;
         };
         if is_supported_project_pdf_file(relative_path) {
@@ -1057,6 +1649,7 @@ impl MnemosyneApp {
         match opened_file {
             Ok(file) => {
                 self.open_project_file = Some(file);
+                self.show_project_files = true;
                 self.status = None;
             }
             Err(error) => self.status = Some(error),
@@ -1072,9 +1665,9 @@ impl MnemosyneApp {
             .projects
             .iter()
             .find(|project| project.id == file.project_id)
-            .map(|project| project.path.clone())
+            .and_then(|project| project.path.clone())
         else {
-            self.status = Some("Проєкт відкритого файлу більше не існує.".to_owned());
+            self.status = Some("Папка відкритого файлу більше не прив’язана.".to_owned());
             return;
         };
         match save_project_text_file(&project_root, &file.relative_path, &file.content) {
@@ -1101,6 +1694,66 @@ impl MnemosyneApp {
         }
     }
 
+    fn select_project(&mut self, project_id: &str) -> bool {
+        if self.state.selected_project.as_deref() == Some(project_id) {
+            let last_chat = self
+                .state
+                .projects
+                .iter()
+                .find(|project| project.id == project_id)
+                .and_then(latest_project_chat_id);
+            if self.state.selected_chat != last_chat {
+                self.state.selected_chat = last_chat;
+                self.save();
+            }
+            return true;
+        }
+        if self.refuse_project_change_with_unsaved_file() {
+            return false;
+        }
+
+        let last_chat = self
+            .state
+            .projects
+            .iter()
+            .find(|project| project.id == project_id)
+            .and_then(latest_project_chat_id);
+        self.state.selected_project = Some(project_id.to_owned());
+        self.state.selected_chat = last_chat;
+        self.open_project_file = None;
+        self.project_files.clear();
+        self.project_files_truncated = false;
+        if self.show_project_files {
+            self.refresh_project_files();
+        }
+        self.save();
+        true
+    }
+
+    fn open_project_chat(&mut self, project_id: &str, chat_id: &str) {
+        if !self.select_project(project_id) {
+            return;
+        }
+        let Some(project) = self
+            .state
+            .projects
+            .iter_mut()
+            .find(|project| project.id == project_id)
+        else {
+            self.status = Some("Проєкт для відкриття чату більше не існує.".to_owned());
+            return;
+        };
+        let Some(chat_index) = project.chats.iter().position(|chat| chat.id == chat_id) else {
+            self.status = Some("Чат більше не існує.".to_owned());
+            return;
+        };
+        let chat = project.chats.remove(chat_index);
+        let selected_chat_id = chat.id.clone();
+        project.chats.insert(0, chat);
+        self.state.selected_chat = Some(selected_chat_id);
+        self.save();
+    }
+
     fn create_chat(&mut self) {
         let Some(project_id) = self.state.selected_project.clone() else {
             return;
@@ -1109,6 +1762,7 @@ impl MnemosyneApp {
             id: Uuid::new_v4().to_string(),
             title: format!("Чат {}", Local::now().format("%d.%m %H:%M")),
             messages: Vec::new(),
+            assistant_models: Vec::new(),
             turn_file_undo: Vec::new(),
             memory_summary: String::new(),
             memory_compacted_through: 0,
@@ -1265,23 +1919,27 @@ impl MnemosyneApp {
     }
 
     fn add_project(&mut self, path: PathBuf) {
-        if self.refuse_project_change_with_unsaved_file() {
-            return;
-        }
-        if self
-            .state
-            .projects
-            .iter()
-            .any(|project| project.path == path)
-        {
-            self.status = Some("Ця папка вже є у списку проєктів.".to_owned());
-            return;
-        }
         let name = path
             .file_name()
             .and_then(|value| value.to_str())
             .unwrap_or("Новий проєкт")
             .to_owned();
+        self.add_project_record(name, Some(path));
+    }
+
+    fn add_project_record(&mut self, name: String, path: Option<PathBuf>) -> bool {
+        if self.refuse_project_change_with_unsaved_file() {
+            return false;
+        }
+        if path.as_ref().is_some_and(|path| {
+            self.state
+                .projects
+                .iter()
+                .any(|project| project.path.as_ref() == Some(path))
+        }) {
+            self.status = Some("Ця папка вже є у списку проєктів.".to_owned());
+            return false;
+        }
         let project = Project {
             id: Uuid::new_v4().to_string(),
             name,
@@ -1294,6 +1952,47 @@ impl MnemosyneApp {
         self.open_project_file = None;
         self.project_files.clear();
         self.state.projects.insert(0, project);
+        self.save();
+        true
+    }
+
+    fn create_project_without_folder(&mut self) {
+        if self.refuse_project_change_with_unsaved_file() {
+            return;
+        }
+        let name = self.new_project_name.trim();
+        if name.is_empty() {
+            self.status = Some("Вкажіть назву проєкту.".to_owned());
+            return;
+        }
+        if self.add_project_record(name.to_owned(), None) {
+            self.creating_project = false;
+            self.new_project_name.clear();
+        }
+    }
+
+    fn attach_project_folder(&mut self, project_id: &str, path: PathBuf) {
+        if self.state.projects.iter().any(|project| {
+            project.id != project_id && project.path.as_ref() == Some(&path)
+        }) {
+            self.status = Some("Ця папка вже є у списку проєктів.".to_owned());
+            return;
+        }
+        if !self.select_project(project_id) {
+            return;
+        }
+        let Some(project) = self
+            .state
+            .projects
+            .iter_mut()
+            .find(|project| project.id == project_id)
+        else {
+            self.status = Some("Проєкт для прив’язки папки більше не існує.".to_owned());
+            return;
+        };
+        project.path = Some(path);
+        self.show_project_files = true;
+        self.refresh_project_files();
         self.save();
     }
 
@@ -1362,25 +2061,6 @@ impl MnemosyneApp {
             self.show_settings = true;
             return;
         }
-        let custom_model = if self.state.local_model.model_name.trim().is_empty() {
-            self.state.local_model.ready_models.first().cloned()
-        } else {
-            Some(self.state.local_model.model_name.trim().to_owned())
-        };
-        if custom_model.is_none() {
-            self.status = Some(if self.state.lang == AppLang::En {
-                "No model is loaded in LM Studio. Load a model and verify the connection."
-                    .to_owned()
-            } else {
-                "У LM Studio не знайдено завантаженої моделі. Завантажте модель і перевірте з’єднання."
-                    .to_owned()
-            });
-            self.show_settings = true;
-            return;
-        }
-        let api_base_url = self.state.local_model.base_url.clone();
-        let api_key = "local-model-token".to_owned();
-        let allow_custom_model = true;
         let content = edit
             .as_ref()
             .map_or_else(|| self.draft.trim(), |edit| edit.content.trim())
@@ -1392,6 +2072,22 @@ impl MnemosyneApp {
         if content.is_empty() && attachments.is_empty() {
             return;
         }
+        let custom_model = choose_local_model(&self.state.local_model, &content, &attachments)
+            .map(str::to_owned);
+        if custom_model.is_none() {
+            self.status = Some(if self.state.lang == AppLang::En {
+                "No model is available from the local server. Load a model and verify the connection."
+                    .to_owned()
+            } else {
+                "Локальний сервер не надає доступної моделі. Завантажте модель і перевірте з’єднання."
+                    .to_owned()
+            });
+            self.show_settings = true;
+            return;
+        }
+        let api_base_url = self.state.local_model.base_url.clone();
+        let api_key = "local-model-token".to_owned();
+        let allow_custom_model = true;
         let Some(project_id) = edit
             .as_ref()
             .map(|edit| edit.project_id.clone())
@@ -1409,6 +2105,24 @@ impl MnemosyneApp {
             return;
         };
 
+        let project_path = match self
+            .state
+            .projects
+            .iter()
+            .find(|project| project.id == project_id)
+        {
+            Some(project) => match project_workspace_path(&project_id, project.path.as_deref()) {
+                Ok(path) => path,
+                Err(error) => {
+                    self.status = Some(error);
+                    return;
+                }
+            },
+            None => {
+                self.status = Some("Проєкт для чату більше не існує.".to_owned());
+                return;
+            }
+        };
         let Some(project) = self
             .state
             .projects
@@ -1434,7 +2148,7 @@ impl MnemosyneApp {
                     self.status = Some("Для цієї відповіді немає знімків файлів.".to_owned());
                     return;
                 };
-                if let Err(error) = revert_file_undo(&project.path, record) {
+                if let Err(error) = revert_file_undo(&project_path, record) {
                     self.status = Some(error);
                     return;
                 }
@@ -1467,6 +2181,7 @@ impl MnemosyneApp {
             }
         }
         let user_message_index = chat.messages.len();
+        chat.assistant_models.resize(chat.messages.len(), None);
         let message = Message {
             role: MessageRole::User,
             content: content.clone(),
@@ -1474,8 +2189,8 @@ impl MnemosyneApp {
             created_at: Local::now(),
         };
         chat.messages.push(message);
-        let project_path = project.path.clone();
-        let turn_context = conversation_context(&chat.messages, self.state.context_limit);
+        chat.assistant_models.push(None);
+        let turn_context = conversation_context(&chat.messages);
         let conversation = bounded_conversation_context(turn_context, MAX_CONVERSATION_CHARS);
         let context_start = chat.messages.len().saturating_sub(conversation.len());
         let summarized_through = chat.memory_compacted_through.min(context_start);
@@ -1526,6 +2241,9 @@ impl MnemosyneApp {
         self.busy = true;
         self.streaming_content.clear();
         self.current_tool = None;
+        self.current_model_name = custom_model.clone();
+        self.agent_activity.clear();
+        self.activity_chat = Some((project_id.clone(), active_chat_id.clone()));
         self.active_request = Some((project_id.clone(), active_chat_id.clone()));
         self.cancel_requested = Arc::new(AtomicBool::new(false));
         if edit.is_some() {
@@ -1555,7 +2273,15 @@ impl MnemosyneApp {
         let summary_model = custom_model
             .clone()
             .unwrap_or_else(|| "claude-sonnet-4-5".to_owned());
-        if self.state.auto_rules_provision {
+        let response_model_name = custom_model.clone().unwrap_or_default();
+        if self.state.auto_rules_provision
+            && self
+                .state
+                .projects
+                .iter()
+                .find(|project| project.id == project_id)
+                .is_some_and(|project| project.path.is_some())
+        {
             let _ = ensure_curated_project_rules(
                 &project_path,
                 self.state.caveman_mode,
@@ -1645,6 +2371,7 @@ impl MnemosyneApp {
                 project_id,
                 chat_id: active_chat_id,
                 user_message_index,
+                model_name: response_model_name,
                 cancelled,
                 result,
                 memory_update,
@@ -1788,7 +2515,7 @@ impl MnemosyneApp {
             }
 
             // 3. Mnemosyne version
-            msgs.push("✓ Mnemosyne v0.1.0 актуальна".to_string());
+            msgs.push("✓ Mnemosyne v0.1.1 актуальна".to_string());
 
             let summary = msgs.join(" · ");
             let _ = tx.send(ComponentUpdateResult {
@@ -1806,7 +2533,10 @@ impl MnemosyneApp {
             self.status = Some("Виберіть проєкт для запуску діагностики.".to_owned());
             return;
         };
-        let project_path = project.path.clone();
+        let Some(project_path) = project.path.clone() else {
+            self.status = Some("Прив’яжіть папку до проєкту, щоб запускати діагностику.".to_owned());
+            return;
+        };
         let lang = self.state.lang;
         self.running_diagnostics = true;
         self.diagnostics_result = Some(if lang == AppLang::En {
@@ -2012,7 +2742,35 @@ impl MnemosyneApp {
             if self.active_request.as_ref() == Some(&(chunk.project_id, chunk.chat_id)) {
                 match chunk.update {
                     ClaudeStreamUpdate::Text(text) => self.streaming_content.push_str(&text),
-                    ClaudeStreamUpdate::Tool(tool) => self.current_tool = Some(tool),
+                    ClaudeStreamUpdate::Tool(activity) => {
+                        self.current_tool = Some(format_agent_activity(
+                            &activity,
+                            self.state.lang == AppLang::En,
+                        ));
+                        upsert_agent_activity(&mut self.agent_activity, activity);
+                    }
+                    ClaudeStreamUpdate::ToolFinished(id) => {
+                        if let Some(activity) = self
+                            .agent_activity
+                            .iter_mut()
+                            .find(|activity| activity.id.as_deref() == Some(id.as_str()))
+                        {
+                            activity.status = AgentActivityStatus::Complete;
+                        }
+                        self.current_tool = self
+                            .agent_activity
+                            .iter()
+                            .rev()
+                            .find(|activity| {
+                                activity.status == AgentActivityStatus::Running
+                            })
+                            .map(|activity| {
+                                format_agent_activity(
+                                    activity,
+                                    self.state.lang == AppLang::En,
+                                )
+                            });
+                    }
                 }
             }
         }
@@ -2020,12 +2778,25 @@ impl MnemosyneApp {
             self.busy = false;
             self.resolve_file_approval(false);
             let cancelled = response.cancelled;
+            let request_succeeded = response.result.is_ok();
+            for activity in &mut self.agent_activity {
+                if activity.status == AgentActivityStatus::Running {
+                    activity.status = if cancelled {
+                        AgentActivityStatus::Stopped
+                    } else if request_succeeded {
+                        AgentActivityStatus::Complete
+                    } else {
+                        AgentActivityStatus::Failed
+                    };
+                }
+            }
             let file_undo = response.file_undo;
             let has_file_undo_state = file_undo.as_ref().is_some_and(|record| {
                 !record.files.is_empty() || record.unavailable_reason.is_some()
             });
             let memory_updated = response.memory_update.is_some();
             let knowledge_graph_updated = response.knowledge_graph_update.is_some();
+            let response_model_name = response.model_name.clone();
             let response_content = if cancelled {
                 self.streaming_content.clone()
             } else {
@@ -2081,11 +2852,14 @@ impl MnemosyneApp {
                             attachments: Vec::new(),
                             created_at: Local::now(),
                         });
+                        chat.assistant_models
+                            .push(Some(response_model_name.clone()));
                     }
                 }
             }
             self.streaming_content.clear();
             self.current_tool = None;
+            self.current_model_name = None;
             self.active_request = None;
             self.save();
             if cancelled {
@@ -2178,127 +2952,578 @@ impl MnemosyneApp {
 
 fn dark_visuals() -> egui::Visuals {
     let mut v = egui::Visuals::dark();
-    v.panel_fill = egui::Color32::from_rgb(17, 20, 32);
-    v.window_fill = egui::Color32::from_rgb(26, 31, 48);
-    v.extreme_bg_color = egui::Color32::from_rgb(13, 16, 27);
-    v.faint_bg_color = egui::Color32::from_rgb(31, 37, 56);
-    v.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(31, 37, 56);
-    v.widgets.noninteractive.bg_stroke.color = egui::Color32::from_rgb(52, 60, 82);
-    v.widgets.inactive.bg_fill = egui::Color32::from_rgb(39, 47, 68);
-    v.widgets.inactive.bg_stroke.color = egui::Color32::from_rgb(65, 75, 101);
-    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(53, 62, 91);
+    v.panel_fill = egui::Color32::from_rgb(15, 20, 33);
+    v.window_fill = egui::Color32::from_rgb(20, 27, 43);
+    v.extreme_bg_color = egui::Color32::from_rgb(11, 15, 26);
+    v.faint_bg_color = egui::Color32::from_rgb(23, 31, 49);
+    v.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(17, 24, 39);
+    v.widgets.noninteractive.bg_stroke.color = egui::Color32::from_rgb(39, 50, 72);
+    v.widgets.inactive.bg_fill = egui::Color32::from_rgb(27, 37, 57);
+    v.widgets.inactive.bg_stroke.color = egui::Color32::from_rgb(48, 62, 88);
+    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(40, 53, 80);
+    v.widgets.hovered.bg_stroke.color = egui::Color32::from_rgb(75, 94, 132);
     v.widgets.active.bg_fill = egui::Color32::from_rgb(79, 70, 229);
+    v.widgets.active.bg_stroke.color = egui::Color32::from_rgb(129, 140, 248);
     v.selection.bg_fill = egui::Color32::from_rgb(79, 70, 229);
-    v.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(129, 140, 248));
-    v.widgets.noninteractive.fg_stroke.color = egui::Color32::from_rgb(232, 236, 248);
-    v.widgets.inactive.fg_stroke.color = egui::Color32::from_rgb(213, 219, 236);
+    v.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(165, 180, 252));
+    v.widgets.noninteractive.fg_stroke.color = egui::Color32::from_rgb(226, 232, 245);
+    v.widgets.inactive.fg_stroke.color = egui::Color32::from_rgb(203, 213, 229);
+    v.widgets.active.fg_stroke.color = egui::Color32::WHITE;
     v.hyperlink_color = egui::Color32::from_rgb(165, 180, 252);
-    v.code_bg_color = egui::Color32::from_rgb(24, 29, 45);
+    v.code_bg_color = egui::Color32::from_rgb(17, 24, 39);
+    v.window_corner_radius = egui::CornerRadius::same(14);
+    v.menu_corner_radius = egui::CornerRadius::same(10);
+    v.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
+    v.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
+    v.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
+    v.widgets.active.corner_radius = egui::CornerRadius::same(8);
     v
 }
 
 fn light_visuals() -> egui::Visuals {
     let mut v = egui::Visuals::light();
-    v.panel_fill = egui::Color32::from_rgb(245, 247, 251);
+    v.panel_fill = egui::Color32::from_rgb(246, 248, 252);
     v.window_fill = egui::Color32::WHITE;
-    v.extreme_bg_color = egui::Color32::from_rgb(240, 242, 247);
-    v.faint_bg_color = egui::Color32::from_rgb(245, 247, 251);
-    v.widgets.noninteractive.bg_stroke.color = egui::Color32::from_rgb(228, 231, 236);
-    v.widgets.inactive.bg_fill = egui::Color32::from_rgb(245, 247, 251);
-    v.widgets.inactive.bg_stroke.color = egui::Color32::from_rgb(228, 231, 236);
-    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(238, 242, 255);
+    v.extreme_bg_color = egui::Color32::from_rgb(241, 244, 249);
+    v.faint_bg_color = egui::Color32::from_rgb(249, 250, 253);
+    v.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(248, 250, 253);
+    v.widgets.noninteractive.bg_stroke.color = egui::Color32::from_rgb(224, 230, 240);
+    v.widgets.inactive.bg_fill = egui::Color32::from_rgb(242, 245, 250);
+    v.widgets.inactive.bg_stroke.color = egui::Color32::from_rgb(220, 227, 238);
+    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(232, 238, 253);
+    v.widgets.hovered.bg_stroke.color = egui::Color32::from_rgb(190, 202, 232);
     v.widgets.active.bg_fill = egui::Color32::from_rgb(79, 70, 229);
-    v.selection.bg_fill = egui::Color32::from_rgb(199, 210, 254);
+    v.widgets.active.bg_stroke.color = egui::Color32::from_rgb(79, 70, 229);
+    v.widgets.active.fg_stroke.color = egui::Color32::WHITE;
+    v.selection.bg_fill = egui::Color32::from_rgb(224, 231, 255);
     v.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(79, 70, 229));
     v.hyperlink_color = egui::Color32::from_rgb(67, 56, 202);
+    v.code_bg_color = egui::Color32::from_rgb(241, 244, 249);
+    v.window_corner_radius = egui::CornerRadius::same(14);
+    v.menu_corner_radius = egui::CornerRadius::same(10);
+    v.widgets.noninteractive.corner_radius = egui::CornerRadius::same(8);
+    v.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
+    v.widgets.hovered.corner_radius = egui::CornerRadius::same(8);
+    v.widgets.active.corner_radius = egui::CornerRadius::same(8);
     v
+}
+
+fn styled_button(text: &str, dark: bool, accent: bool) -> egui::Button<'_> {
+    let text_color = if accent && dark {
+        egui::Color32::WHITE
+    } else if accent {
+        egui::Color32::from_rgb(55, 48, 163)
+    } else if dark {
+        egui::Color32::from_rgb(220, 228, 243)
+    } else {
+        egui::Color32::from_rgb(51, 65, 85)
+    };
+    egui::Button::new(egui::RichText::new(text).size(12.0).color(text_color))
+        .corner_radius(egui::CornerRadius::same(8))
+        .selected(accent)
+}
+
+#[derive(Clone, Copy)]
+enum UiIcon {
+    Settings,
+    Plugins,
+    Folder,
+    Sun,
+    Moon,
+    Palette,
+    Monitor,
+    Terminal,
+    Refresh,
+    Trash,
+    History,
+    Pencil,
+    Export,
+    Attachment,
+    More,
+    Plus,
+    Send,
+    Close,
+    User,
+    Assistant,
+}
+
+fn icon_button(
+    ui: &mut egui::Ui,
+    icon: UiIcon,
+    dark: bool,
+    selected: bool,
+    enabled: bool,
+) -> egui::Response {
+    let response = ui.add_enabled(
+        enabled,
+        egui::Button::new("")
+            .min_size(egui::vec2(34.0, 32.0))
+            .corner_radius(egui::CornerRadius::same(8))
+            .selected(selected),
+    );
+    let color = if !enabled {
+        egui::Color32::from_rgb(120, 128, 145)
+    } else if dark {
+        egui::Color32::from_rgb(220, 228, 243)
+    } else {
+        egui::Color32::from_rgb(51, 65, 85)
+    };
+    paint_ui_icon(ui.painter(), response.rect.center(), icon, color);
+    response
+}
+
+fn icon_text_button(
+    ui: &mut egui::Ui,
+    icon: UiIcon,
+    dark: bool,
+    accent: bool,
+    enabled: bool,
+    text: &str,
+    size: egui::Vec2,
+) -> egui::Response {
+    let response = ui.add_enabled(
+        enabled,
+        egui::Button::new("")
+            .min_size(size)
+            .corner_radius(egui::CornerRadius::same(8))
+            .selected(accent),
+    );
+    let visuals = ui.style().interact(&response);
+    let color = if !enabled {
+        egui::Color32::from_rgb(120, 128, 145)
+    } else if accent && dark {
+        egui::Color32::WHITE
+    } else if accent {
+        egui::Color32::from_rgb(55, 48, 163)
+    } else if dark {
+        egui::Color32::from_rgb(220, 228, 243)
+    } else {
+        egui::Color32::from_rgb(51, 65, 85)
+    };
+    let center = response.rect.center();
+    paint_ui_icon(
+        ui.painter(),
+        egui::pos2(response.rect.left() + 18.0, center.y),
+        icon,
+        color,
+    );
+    ui.painter().text(
+        egui::pos2(response.rect.left() + 34.0, center.y),
+        egui::Align2::LEFT_CENTER,
+        text,
+        egui::TextStyle::Button.resolve(ui.style()),
+        visuals.fg_stroke.color,
+    );
+    response
+}
+
+fn paint_ui_icon(painter: &egui::Painter, center: egui::Pos2, icon: UiIcon, color: egui::Color32) {
+    let stroke = egui::Stroke::new(1.6, color);
+    let point = |x: f32, y: f32| center + egui::vec2(x, y);
+    let line = |from: (f32, f32), to: (f32, f32)| {
+        painter.line_segment([point(from.0, from.1), point(to.0, to.1)], stroke);
+    };
+    let outline_rect = |left: f32, top: f32, right: f32, bottom: f32| {
+        line((left, top), (right, top));
+        line((right, top), (right, bottom));
+        line((right, bottom), (left, bottom));
+        line((left, bottom), (left, top));
+    };
+
+    match icon {
+        UiIcon::Settings => {
+            painter.circle_stroke(center, 5.2, stroke);
+            painter.circle_stroke(center, 1.7, stroke);
+            for (dx, dy) in [
+                (0.0, -8.0),
+                (5.7, -5.7),
+                (8.0, 0.0),
+                (5.7, 5.7),
+                (0.0, 8.0),
+                (-5.7, 5.7),
+                (-8.0, 0.0),
+                (-5.7, -5.7),
+            ] {
+                let scale = if dx == 0.0 || dy == 0.0 { 0.72 } else { 0.8 };
+                line((dx * scale, dy * scale), (dx, dy));
+            }
+        }
+        UiIcon::Plugins => {
+            outline_rect(-7.0, -6.0, -1.0, 0.0);
+            outline_rect(1.0, -6.0, 7.0, 0.0);
+            outline_rect(-3.0, 2.0, 3.0, 8.0);
+            line((-1.0, -3.0), (1.0, -3.0));
+            line((0.0, 0.0), (0.0, 2.0));
+        }
+        UiIcon::Folder => {
+            line((-8.0, -5.0), (-3.0, -5.0));
+            line((-3.0, -5.0), (-1.0, -3.0));
+            line((-1.0, -3.0), (8.0, -3.0));
+            line((8.0, -3.0), (7.0, 6.0));
+            line((7.0, 6.0), (-8.0, 6.0));
+            line((-8.0, 6.0), (-8.0, -5.0));
+        }
+        UiIcon::Sun => {
+            painter.circle_stroke(center, 4.0, stroke);
+            for (from, to) in [
+                ((0.0, -8.0), (0.0, -6.0)),
+                ((5.7, -5.7), (4.3, -4.3)),
+                ((8.0, 0.0), (6.0, 0.0)),
+                ((5.7, 5.7), (4.3, 4.3)),
+                ((0.0, 8.0), (0.0, 6.0)),
+                ((-5.7, 5.7), (-4.3, 4.3)),
+                ((-8.0, 0.0), (-6.0, 0.0)),
+                ((-5.7, -5.7), (-4.3, -4.3)),
+            ] {
+                line(from, to);
+            }
+        }
+        UiIcon::Moon => {
+            painter.circle_stroke(center, 6.5, stroke);
+            line((0.0, -6.0), (0.0, 6.0));
+            painter.circle_stroke(point(2.0, -2.0), 1.0, stroke);
+        }
+        UiIcon::Palette => {
+            painter.circle_stroke(center, 7.0, stroke);
+            painter.circle_filled(point(-3.0, -2.5), 1.0, color);
+            painter.circle_filled(point(1.0, -3.0), 1.0, color);
+            painter.circle_filled(point(4.0, -1.0), 1.0, color);
+            painter.circle_filled(point(-2.0, 2.5), 1.0, color);
+        }
+        UiIcon::Monitor => {
+            outline_rect(-8.0, -6.0, 8.0, 4.0);
+            line((0.0, 4.0), (0.0, 7.0));
+            line((-4.0, 7.0), (4.0, 7.0));
+        }
+        UiIcon::Terminal => {
+            outline_rect(-8.0, -6.0, 8.0, 6.0);
+            line((-4.0, -2.0), (-1.0, 0.0));
+            line((-1.0, 0.0), (-4.0, 2.0));
+            line((1.0, 2.0), (4.0, 2.0));
+        }
+        UiIcon::Refresh => {
+            painter.circle_stroke(center, 5.8, stroke);
+            line((3.0, -7.0), (7.0, -7.0));
+            line((7.0, -7.0), (7.0, -3.0));
+        }
+        UiIcon::Trash => {
+            line((-6.0, -5.0), (6.0, -5.0));
+            line((-3.0, -7.0), (3.0, -7.0));
+            line((-5.0, -4.0), (-4.0, 7.0));
+            line((5.0, -4.0), (4.0, 7.0));
+            line((-4.0, 7.0), (4.0, 7.0));
+            line((-1.5, -2.0), (-1.0, 5.0));
+            line((1.5, -2.0), (1.0, 5.0));
+        }
+        UiIcon::History => {
+            painter.circle_stroke(center, 6.5, stroke);
+            line((0.0, 0.0), (0.0, -4.0));
+            line((0.0, 0.0), (3.0, 1.5));
+            line((-7.5, -3.0), (-7.5, -7.0));
+            line((-7.5, -7.0), (-3.5, -7.0));
+        }
+        UiIcon::Pencil => {
+            line((-6.0, 6.0), (-4.5, 1.5));
+            line((-4.5, 1.5), (4.5, -7.5));
+            line((4.5, -7.5), (7.0, -5.0));
+            line((7.0, -5.0), (-2.0, 4.0));
+            line((-2.0, 4.0), (-6.0, 6.0));
+            line((-3.5, 2.5), (0.0, 6.0));
+        }
+        UiIcon::Export => {
+            line((0.0, -7.0), (0.0, 3.0));
+            line((0.0, 3.0), (-4.0, -1.0));
+            line((0.0, 3.0), (4.0, -1.0));
+            line((-7.0, 5.0), (-7.0, 7.0));
+            line((-7.0, 7.0), (7.0, 7.0));
+            line((7.0, 7.0), (7.0, 5.0));
+        }
+        UiIcon::Send => {
+            line((-7.0, 0.0), (7.0, 0.0));
+            line((7.0, 0.0), (2.0, -5.0));
+            line((7.0, 0.0), (2.0, 5.0));
+        }
+        UiIcon::Close => {
+            line((-5.0, -5.0), (5.0, 5.0));
+            line((-5.0, 5.0), (5.0, -5.0));
+        }
+        UiIcon::Attachment => {
+            line((2.0, -7.0), (-5.0, 0.0));
+            line((-5.0, 0.0), (-5.0, 5.0));
+            line((-5.0, 5.0), (-2.0, 8.0));
+            line((-2.0, 8.0), (5.0, 1.0));
+            line((5.0, 1.0), (5.0, -4.0));
+            line((5.0, -4.0), (2.0, -7.0));
+            line((2.0, -7.0), (-2.0, -3.0));
+            line((-2.0, -3.0), (-2.0, 3.0));
+        }
+        UiIcon::More => {
+            for x in [-5.0, 0.0, 5.0] {
+                painter.circle_filled(point(x, 0.0), 1.25, color);
+            }
+        }
+        UiIcon::Plus => {
+            line((-6.0, 0.0), (6.0, 0.0));
+            line((0.0, -6.0), (0.0, 6.0));
+        }
+        UiIcon::User => {
+            painter.circle_stroke(point(0.0, -3.0), 2.4, stroke);
+            line((-6.0, 7.0), (-5.0, 4.0));
+            line((-5.0, 4.0), (-2.0, 2.0));
+            line((-2.0, 2.0), (2.0, 2.0));
+            line((2.0, 2.0), (5.0, 4.0));
+            line((5.0, 4.0), (6.0, 7.0));
+        }
+        UiIcon::Assistant => {
+            line((0.0, -7.0), (0.0, 7.0));
+            line((-7.0, 0.0), (7.0, 0.0));
+            line((-5.0, -5.0), (5.0, 5.0));
+            line((-5.0, 5.0), (5.0, -5.0));
+        }
+    }
+}
+
+fn icon_heading(ui: &mut egui::Ui, icon: UiIcon, dark: bool, text: &str) {
+    let color = if dark {
+        egui::Color32::from_rgb(220, 228, 243)
+    } else {
+        egui::Color32::from_rgb(51, 65, 85)
+    };
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(22.0, 22.0), egui::Sense::hover());
+        paint_ui_icon(ui.painter(), rect.center(), icon, color);
+        ui.heading(text);
+    });
+}
+
+fn icon_labeled_button(
+    ui: &mut egui::Ui,
+    icon: UiIcon,
+    dark: bool,
+    text: &str,
+    enabled: bool,
+) -> egui::Response {
+    let color = if dark {
+        egui::Color32::from_rgb(220, 228, 243)
+    } else {
+        egui::Color32::from_rgb(51, 65, 85)
+    };
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(20.0, 28.0), egui::Sense::hover());
+        paint_ui_icon(ui.painter(), rect.center(), icon, color);
+        ui.add_enabled(enabled, egui::Button::new(text))
+    })
+    .inner
+}
+
+fn workspace_item_button(text: &str, selected: bool, dark: bool) -> egui::Button<'_> {
+    let text_color = if selected && dark {
+        egui::Color32::from_rgb(224, 231, 255)
+    } else if selected {
+        egui::Color32::from_rgb(55, 48, 163)
+    } else if dark {
+        egui::Color32::from_rgb(195, 205, 222)
+    } else {
+        egui::Color32::from_rgb(71, 85, 105)
+    };
+    egui::Button::new(egui::RichText::new(text).size(12.5).color(text_color))
+        .corner_radius(egui::CornerRadius::same(8))
+        .min_size(egui::vec2(0.0, 32.0))
+        .truncate()
+        .selected(selected)
+}
+
+fn project_item_button(text: &str, selected: bool, dark: bool) -> egui::Button<'_> {
+    let fill = if selected {
+        if dark {
+            egui::Color32::from_rgb(42, 44, 104)
+        } else {
+            egui::Color32::from_rgb(233, 235, 255)
+        }
+    } else {
+        egui::Color32::TRANSPARENT
+    };
+    let stroke = if selected {
+        egui::Stroke::new(1.0, egui::Color32::from_rgb(99, 102, 241))
+    } else {
+        egui::Stroke::NONE
+    };
+    let text_color = if selected && dark {
+        egui::Color32::from_rgb(224, 231, 255)
+    } else if selected {
+        egui::Color32::from_rgb(55, 48, 163)
+    } else if dark {
+        egui::Color32::from_rgb(195, 205, 222)
+    } else {
+        egui::Color32::from_rgb(71, 85, 105)
+    };
+    egui::Button::new(egui::RichText::new(text).size(12.5).color(text_color))
+        .fill(fill)
+        .stroke(stroke)
+        .corner_radius(egui::CornerRadius::same(8))
+        .min_size(egui::vec2(0.0, 32.0))
+        .truncate()
+        .selected(selected)
 }
 
 impl eframe::App for MnemosyneApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let screen_size = ctx.screen_rect().size();
+        let compact_width = screen_size.x < 1180.0;
+        let compact_height = screen_size.y < 760.0;
+
         // ── Apply theme ───────────────────────────────────────────────────────
         if self.state.dark_theme {
             ctx.set_visuals(dark_visuals());
-            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
         } else {
             ctx.set_visuals(light_visuals());
-            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Light));
         }
+        if self.viewport_first_frame {
+            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(if self.state.dark_theme {
+                egui::SystemTheme::Dark
+            } else {
+                egui::SystemTheme::Light
+            }));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+            self.viewport_first_frame = false;
+        }
+        ctx.style_mut(|style| {
+            style.spacing.item_spacing = if compact_width {
+                egui::vec2(6.0, 5.0)
+            } else {
+                egui::vec2(9.0, 7.0)
+            };
+            style.spacing.button_padding = if compact_width {
+                egui::vec2(9.0, 5.0)
+            } else {
+                egui::vec2(12.0, 6.0)
+            };
+            style.spacing.interact_size = egui::vec2(40.0, 28.0);
+            style.interaction.resize_grab_radius_side = 8.0;
+            style.visuals.collapsing_header_frame = true;
+        });
 
         self.receive_result(ctx);
 
         // localisation shorthand
         let l: &L = if self.state.lang == AppLang::En { &EN } else { &UK };
 
-        // ── Top Header Bar (matches theme color seamlessly) ───────────────────
+        // ── Workspace title bar ──────────────────────────────────────────────
         let top_bg = if self.state.dark_theme {
-            egui::Color32::from_rgb(13, 13, 18)
+            egui::Color32::from_rgb(12, 17, 29)
         } else {
-            egui::Color32::from_rgb(238, 238, 245)
+            egui::Color32::from_rgb(250, 251, 254)
         };
         let top_stroke = if self.state.dark_theme {
-            egui::Color32::from_rgb(25, 25, 36)
+            egui::Color32::from_rgb(31, 41, 59)
         } else {
-            egui::Color32::from_rgb(215, 215, 228)
+            egui::Color32::from_rgb(225, 231, 240)
         };
 
         egui::TopBottomPanel::top("top_header_panel")
             .frame(
                 egui::Frame::new()
                     .fill(top_bg)
-                    .inner_margin(egui::Margin::symmetric(14, 7))
+                    .inner_margin(egui::Margin::symmetric(16, 8))
                     .stroke(egui::Stroke::new(1.0, top_stroke)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("🧠").size(18.0));
-                    ui.label(egui::RichText::new("Mnemosyne").strong().size(15.0));
-
-                    ui.add_space(6.0);
+                    egui::Frame::new()
+                        .fill(egui::Color32::from_rgb(79, 70, 229))
+                        .corner_radius(egui::CornerRadius::same(9))
+                        .inner_margin(egui::Margin::symmetric(7, 4))
+                        .show(ui, |ui| {
+                            ui.label(egui::RichText::new("M").strong().size(15.0).color(egui::Color32::WHITE));
+                        });
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new("Mnemosyne").strong().size(14.0));
+                        ui.label(egui::RichText::new(if self.state.lang == AppLang::En {
+                            "LOCAL AI WORKSPACE"
+                        } else {
+                            "ЛОКАЛЬНИЙ AI-ПРОСТІР"
+                        }).size(8.0).weak());
+                    });
+                    ui.add_space(10.0);
                     ui.separator();
-                    ui.add_space(6.0);
+                    ui.add_space(4.0);
 
                     if let Some(proj) = self.selected_project() {
                         let badge_bg = if self.state.dark_theme {
-                            egui::Color32::from_rgb(24, 26, 40)
+                            egui::Color32::from_rgb(22, 30, 48)
                         } else {
-                            egui::Color32::from_rgb(222, 228, 245)
+                            egui::Color32::from_rgb(240, 243, 250)
                         };
                         egui::Frame::new()
                             .fill(badge_bg)
-                            .inner_margin(egui::Margin::symmetric(8, 3))
+                            .corner_radius(egui::CornerRadius::same(8))
+                            .inner_margin(egui::Margin::symmetric(10, 5))
                             .show(ui, |ui| {
                                 ui.label(
-                                    egui::RichText::new(format!("📁 {}", proj.name))
+                                    egui::RichText::new(format!(
+                                        "{}",
+                                        proj.name.chars().take(24).collect::<String>()
+                                    ))
                                         .size(12.0)
                                         .color(if self.state.dark_theme {
-                                            egui::Color32::from_rgb(175, 195, 255)
+                                            egui::Color32::from_rgb(194, 207, 255)
                                         } else {
-                                            egui::Color32::from_rgb(35, 65, 175)
+                                            egui::Color32::from_rgb(55, 65, 145)
                                         }),
                                 );
                             });
                     } else {
-                        ui.weak(if self.state.lang == AppLang::En { "No project selected" } else { "Проєкт не вибрано" });
+                        ui.weak(if self.state.lang == AppLang::En {
+                            "No project selected"
+                        } else {
+                            "Проєкт не вибрано"
+                        });
                     }
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        // Settings button
-                        if ui.button(if self.state.lang == AppLang::En { "⚙ Settings" } else { "⚙ Налаштування" }).clicked() {
+                        if icon_button(
+                            ui,
+                            UiIcon::Settings,
+                            self.state.dark_theme,
+                            self.show_settings,
+                            true,
+                        )
+                            .on_hover_text(if self.state.lang == AppLang::En { "Settings" } else { "Налаштування" })
+                            .clicked()
+                        {
                             self.show_settings = !self.show_settings;
                         }
-
-                        // Plugins button
-                        if ui.button(if self.state.lang == AppLang::En { "🔌 Plugins" } else { "🔌 Плагіни" }).clicked() {
+                        if icon_button(
+                            ui,
+                            UiIcon::Plugins,
+                            self.state.dark_theme,
+                            self.show_plugin_manager,
+                            true,
+                        ).on_hover_text(if self.state.lang == AppLang::En {
+                            "Plugins"
+                        } else {
+                            "Плагіни"
+                        }).clicked() {
                             self.show_plugin_manager = !self.show_plugin_manager;
                             if self.show_plugin_manager && self.plugins.is_empty() {
                                 self.refresh_plugins();
                             }
                         }
-
-                        // Files button
-                        if self.selected_project().is_some() {
-                            if ui.button(if self.state.lang == AppLang::En { "📂 Files" } else { "📂 Файли" }).clicked() {
+                        if self
+                            .selected_project()
+                            .is_some_and(|project| project.path.is_some())
+                        {
+                            if icon_button(
+                                ui,
+                                UiIcon::Folder,
+                                self.state.dark_theme,
+                                self.show_project_files,
+                                true,
+                            ).on_hover_text(if self.state.lang == AppLang::En {
+                                "Project files"
+                            } else {
+                                "Файли проєкту"
+                            }).clicked() {
                                 self.show_project_files = !self.show_project_files;
                                 if self.show_project_files {
                                     self.refresh_project_files();
@@ -2308,194 +3533,467 @@ impl eframe::App for MnemosyneApp {
 
                         ui.separator();
 
-                        // 1-click theme switch (🌙 / ☀)
-                        let theme_icon = if self.state.dark_theme { "🌙" } else { "☀" };
-                        let theme_tip = if self.state.dark_theme {
-                            if self.state.lang == AppLang::En { "Switch to Light Theme" } else { "Увімкнути світлу тему" }
+                        let theme_icon = if self.state.dark_theme {
+                            UiIcon::Sun
                         } else {
-                            if self.state.lang == AppLang::En { "Switch to Dark Theme" } else { "Увімкнути темну тему" }
+                            UiIcon::Moon
                         };
-                        if ui.button(theme_icon).on_hover_text(theme_tip).clicked() {
+                        let theme_tip = if self.state.dark_theme {
+                            if self.state.lang == AppLang::En {
+                                "Switch to light theme"
+                            } else {
+                                "Увімкнути світлу тему"
+                            }
+                        } else {
+                            if self.state.lang == AppLang::En {
+                                "Switch to dark theme"
+                            } else {
+                                "Увімкнути темну тему"
+                            }
+                        };
+                        if icon_button(ui, theme_icon, self.state.dark_theme, false, true)
+                            .on_hover_text(theme_tip)
+                            .clicked()
+                        {
                             self.state.dark_theme = !self.state.dark_theme;
+                            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(
+                                if self.state.dark_theme {
+                                    egui::SystemTheme::Dark
+                                } else {
+                                    egui::SystemTheme::Light
+                                },
+                            ));
                             self.save();
                         }
 
-                        // 1-click language switch (🇺🇦 / 🇬🇧)
-                        let lang_lbl = if self.state.lang == AppLang::En { "🇬🇧 EN" } else { "🇺🇦 UK" };
-                        if ui.button(lang_lbl).on_hover_text("Змінити мову / Change language").clicked() {
+                        let lang_lbl = if self.state.lang == AppLang::En { "EN" } else { "UK" };
+                        if ui.add(styled_button(lang_lbl, self.state.dark_theme, false))
+                            .on_hover_text("Змінити мову / Change language")
+                            .clicked()
+                        {
                             self.state.lang = if self.state.lang == AppLang::En { AppLang::Uk } else { AppLang::En };
                             self.save();
                         }
 
                         ui.separator();
 
-                        // Agent mode badge
                         let (mode_text, mode_col) = match self.state.agent_mode {
-                            AgentMode::Plan => ("📋 Plan", egui::Color32::from_rgb(90, 160, 245)),
-                            AgentMode::Turbo => ("⚡ Turbo", egui::Color32::from_rgb(245, 160, 50)),
+                            AgentMode::Plan => ("PLAN", egui::Color32::from_rgb(96, 165, 250)),
+                            AgentMode::Turbo => ("TURBO", egui::Color32::from_rgb(251, 191, 36)),
                         };
-                        ui.colored_label(mode_col, mode_text);
+                        egui::Frame::new()
+                            .fill(mode_col.gamma_multiply(if self.state.dark_theme { 0.18 } else { 0.12 }))
+                            .corner_radius(egui::CornerRadius::same(7))
+                            .inner_margin(egui::Margin::symmetric(8, 4))
+                            .show(ui, |ui| {
+                                ui.colored_label(mode_col, egui::RichText::new(mode_text).strong().size(10.0));
+                            });
 
-                        // Local model badge if active
-                        if self.state.local_model.connected {
-                            let label = if self.state.local_model.model_name.is_empty() {
-                                "🖥 Local".to_string()
+                        let model_label = if self.state.local_model.connected {
+                            if self.state.local_model.model_name.trim().is_empty() {
+                                if self.state.lang == AppLang::En {
+                                    "LOCAL · READY".to_owned()
+                                } else {
+                                    "ЛОКАЛЬНО · ГОТОВО".to_owned()
+                                }
                             } else {
-                                format!("🖥 {}", self.state.local_model.model_name.chars().take(16).collect::<String>())
-                            };
-                            ui.colored_label(egui::Color32::from_rgb(100, 200, 255), label);
-                        }
+                                self.state.local_model.model_name.chars().take(14).collect::<String>()
+                            }
+                        } else if self.state.lang == AppLang::En {
+                            "MODEL OFFLINE".to_owned()
+                        } else {
+                            "МОДЕЛЬ ОФЛАЙН".to_owned()
+                        };
+                        let model_color = if self.state.local_model.connected {
+                            egui::Color32::from_rgb(52, 211, 153)
+                        } else {
+                            egui::Color32::from_rgb(148, 163, 184)
+                        };
+                        egui::Frame::new()
+                            .fill(model_color.gamma_multiply(if self.state.dark_theme { 0.14 } else { 0.10 }))
+                            .corner_radius(egui::CornerRadius::same(7))
+                            .inner_margin(egui::Margin::symmetric(8, 4))
+                            .show(ui, |ui| {
+                                ui.colored_label(model_color, egui::RichText::new(model_label).size(10.0));
+                            });
                     });
                 });
             });
 
         let mut request_project_removal = None;
-        egui::SidePanel::left("workspace")
-            .default_width(260.0)
-            .min_width(200.0)
-            .resizable(true)
+        let sidebar_panel = egui::SidePanel::left("workspace_sidebar_pinned")
+            .exact_width(self.state.workspace_sidebar_width)
+            .resizable(false)
+            .frame(
+                egui::Frame::new()
+                    .fill(if self.state.dark_theme {
+                        egui::Color32::from_rgb(14, 19, 31)
+                    } else {
+                        egui::Color32::from_rgb(249, 250, 253)
+                    })
+                    .inner_margin(egui::Margin::symmetric(14, 12))
+                    .stroke(egui::Stroke::new(
+                        1.0,
+                        if self.state.dark_theme {
+                            egui::Color32::from_rgb(31, 41, 59)
+                        } else {
+                            egui::Color32::from_rgb(226, 232, 240)
+                        },
+                    )),
+            )
             .show(ctx, |ui| {
-                ui.add_space(10.0);
-
-                // ── Logo + title ──────────────────────────────────────────────
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("🧠").size(22.0));
-                    ui.vertical(|ui| {
-                        ui.label(egui::RichText::new("Mnemosyne").strong().size(16.0));
-                        ui.label(egui::RichText::new(l.app_subtitle).weak().size(10.0));
+                ui.label(egui::RichText::new(l.projects_heading.to_uppercase()).weak().size(10.0))
+                    .on_hover_text(if self.state.lang == AppLang::En {
+                        "Drag the right edge to resize this panel"
+                    } else {
+                        "Перетягніть правий край панелі, щоб змінити її ширину"
                     });
-                });
-
+                ui.label(
+                    egui::RichText::new(if self.state.lang == AppLang::En {
+                        "Chats are kept inside each project"
+                    } else {
+                        "У кожного проєкту свої чати"
+                    })
+                    .weak()
+                    .size(10.0),
+                );
                 ui.add_space(8.0);
-                ui.separator();
-                ui.add_space(6.0);
-
-                // ── Top buttons ───────────────────────────────────────────────
-                if ui.add_sized([ui.available_width(), 28.0],
-                    egui::Button::new(l.settings_btn)).clicked() {
-                    self.show_settings = true;
+                if ui
+                    .add_sized(
+                        [ui.available_width(), 32.0],
+                        styled_button(l.add_project, self.state.dark_theme, true),
+                    )
+                    .on_hover_text(if self.state.lang == AppLang::En {
+                        "Create a project with an existing folder, a new folder, or no folder"
+                    } else {
+                        "Створити проєкт з наявною чи новою папкою або без папки"
+                    })
+                    .clicked()
+                {
+                    self.creating_project = !self.creating_project;
                 }
-                if ui.add_sized([ui.available_width(), 28.0],
-                    egui::Button::new(l.plugins_btn)).clicked() {
-                    self.show_plugin_manager = true;
-                    if self.plugins.is_empty() {
-                        self.refresh_plugins();
-                    }
-                }
-                ui.add_space(10.0);
-
-                // ── Project controls ──────────────────────────────────────────
-                ui.horizontal(|ui| {
-                    if ui.button(l.add_folder).clicked() {
-                        if let Some(path) = rfd::FileDialog::new().pick_folder() {
-                            self.add_project(path);
-                        }
-                    }
-                    if ui.button("+ Проєкт").clicked() {
-                        self.creating_project = !self.creating_project;
-                    }
-                });
                 if self.creating_project {
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.new_project_name)
-                                .hint_text("Назва"),
-                        );
-                        if ui.button("Створити").clicked() {
-                            self.create_project_folder();
-                        }
-                    });
+                    egui::Frame::group(ui.style())
+                        .inner_margin(egui::Margin::same(10))
+                        .show(ui, |ui| {
+                            ui.label(egui::RichText::new(if self.state.lang == AppLang::En {
+                                "New project"
+                            } else {
+                                "Новий проєкт"
+                            }).strong());
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.new_project_name)
+                                    .hint_text(if self.state.lang == AppLang::En {
+                                        "Name (for a new folder or chat-only project)"
+                                    } else {
+                                        "Назва нового проєкту"
+                                    }),
+                            );
+                            ui.add_space(6.0);
+                            if ui.add_sized(
+                                [ui.available_width(), 30.0],
+                                styled_button(
+                                    if self.state.lang == AppLang::En {
+                                        "Use an existing folder…"
+                                    } else {
+                                        "Вибрати наявну папку…"
+                                    },
+                                    self.state.dark_theme,
+                                    false,
+                                ),
+                            ).clicked() {
+                                if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                                    self.creating_project = false;
+                                    self.new_project_name.clear();
+                                    self.add_project(path);
+                                }
+                            }
+                            if ui.add_sized(
+                                [ui.available_width(), 30.0],
+                                styled_button(
+                                    if self.state.lang == AppLang::En {
+                                        "Create a new folder…"
+                                    } else {
+                                        "Створити нову папку…"
+                                    },
+                                    self.state.dark_theme,
+                                    false,
+                                ),
+                            ).clicked() {
+                                self.create_project_folder();
+                            }
+                            if ui.add_sized(
+                                [ui.available_width(), 30.0],
+                                styled_button(
+                                    if self.state.lang == AppLang::En {
+                                        "Create without a folder"
+                                    } else {
+                                        "Створити без папки"
+                                    },
+                                    self.state.dark_theme,
+                                    false,
+                                ),
+                            ).on_hover_text(if self.state.lang == AppLang::En {
+                                "Chat-only project. You can attach a folder later."
+                            } else {
+                                "Лише чати. Папку можна прив’язати пізніше."
+                            }).clicked() {
+                                self.create_project_without_folder();
+                            }
+                            if ui.small_button(if self.state.lang == AppLang::En {
+                                "Cancel"
+                            } else {
+                                "Скасувати"
+                            }).clicked() {
+                                self.creating_project = false;
+                            }
+                        });
                 }
 
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.add_space(10.0);
-                        ui.label(egui::RichText::new(l.projects_heading.to_uppercase()).weak().size(10.0));
-                        ui.add_space(2.0);
-                        let projects: Vec<(String, String)> = self
+                        let projects: Vec<(String, String, bool, Vec<(String, String)>)> = self
                             .state
                             .projects
                             .iter()
-                            .map(|project| (project.id.clone(), project.name.clone()))
-                            .collect();
-                        for (id, name) in projects {
-                            let selected = self.state.selected_project.as_deref() == Some(id.as_str());
-                            let clicked = ui
-                                .horizontal(|ui| {
-                                    let clicked = ui
-                                        .selectable_label(selected, format!("📁 {name}"))
-                                        .clicked();
-                                    if selected
-                                        && ui
-                                            .small_button("⋯")
-                                            .on_hover_text("Прибрати проєкт зі списку")
-                                            .clicked()
-                                    {
-                                        request_project_removal = Some((id.clone(), name.clone()));
-                                    }
-                                    clicked
-                                })
-                                .inner;
-                            if clicked {
-                                if selected {
-                                    continue;
-                                }
-                                if self.refuse_project_change_with_unsaved_file() {
-                                    continue;
-                                }
-                                self.state.selected_project = Some(id.clone());
-                                self.state.selected_chat = None;
-                                self.open_project_file = None;
-                                self.project_files.clear();
-                                self.project_files_truncated = false;
-                                if self.show_project_files {
-                                    self.refresh_project_files();
-                                }
-                                self.save();
-                            }
-                        }
-
-                        if self.selected_project().is_some() {
-                            if ui.add_sized([ui.available_width(), 24.0],
-                                egui::Button::new("📄 Файли проєкту")).clicked() {
-                                self.show_project_files = true;
-                                self.refresh_project_files();
-                            }
-                            ui.add_space(10.0);
-                            ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new("ЧАТИ").weak().size(10.0));
-                                if ui.small_button("＋").on_hover_text(l.new_chat).clicked() {
-                                    self.create_chat();
-                                }
-                            });
-                            ui.add_space(2.0);
-                            let chats: Vec<(String, String)> = self
-                                .selected_project()
-                                .map(|project| {
+                            .map(|project| {
+                                (
+                                    project.id.clone(),
+                                    project.name.clone(),
+                                    project.path.is_some(),
                                     project
                                         .chats
                                         .iter()
                                         .map(|chat| (chat.id.clone(), chat.title.clone()))
-                                        .collect()
-                                })
-                                .unwrap_or_default();
-                            if chats.is_empty() {
-                                ui.weak(l.no_chats);
+                                        .collect(),
+                                )
+                            })
+                            .collect();
+                        for (id, name, has_folder, chats) in projects {
+                            let selected = self.state.selected_project.as_deref() == Some(id.as_str());
+                            let header_name = if name.chars().count() > 22 {
+                                format!("{}…", name.chars().take(21).collect::<String>())
+                            } else {
+                                name.clone()
+                            };
+                            let project_id = ui.make_persistent_id(("workspace-project", id.as_str()));
+                            let mut project_title_clicked = false;
+                            let project_header =
+                                egui::collapsing_header::CollapsingState::load_with_default_open(
+                                    ui.ctx(),
+                                    project_id,
+                                    selected,
+                                )
+                                .show_header(ui, |ui| {
+                                    project_title_clicked = ui
+                                        .add_sized(
+                                            [ui.available_width(), 32.0],
+                                            project_item_button(
+                                                &header_name,
+                                                selected,
+                                                self.state.dark_theme,
+                                            ),
+                                        )
+                                        .on_hover_text(&name)
+                                        .clicked();
+                                });
+                            let mut project_header = project_header;
+                            if project_title_clicked && self.select_project(&id) {
+                                project_header.set_open(true);
                             }
-                            for (id, title) in chats {
-                                let selected = self.state.selected_chat.as_deref() == Some(id.as_str());
-                                if ui
-                                    .selectable_label(selected, format!("💬 {title}"))
-                                    .clicked()
-                                {
-                                    self.state.selected_chat = Some(id);
-                                    self.save();
-                                }
-                            }
+                            let (_, _, _) = project_header.body(|ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.label(
+                                            egui::RichText::new(if self.state.lang == AppLang::En {
+                                                "CHATS"
+                                            } else {
+                                                "ЧАТИ"
+                                            })
+                                            .weak()
+                                            .size(10.0),
+                                        );
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                if icon_button(
+                                                    ui,
+                                                    UiIcon::Plus,
+                                                    self.state.dark_theme,
+                                                    true,
+                                                    true,
+                                                )
+                                                .on_hover_text(l.new_chat)
+                                                .clicked()
+                                                    && self.select_project(&id)
+                                                {
+                                                    self.create_chat();
+                                                }
+                                                if selected
+                                                    && icon_button(
+                                                        ui,
+                                                        UiIcon::More,
+                                                        self.state.dark_theme,
+                                                        false,
+                                                        true,
+                                                    )
+                                                    .on_hover_text(if self.state.lang == AppLang::En {
+                                                        "Remove project from workspace"
+                                                    } else {
+                                                        "Прибрати проєкт зі списку"
+                                                    })
+                                                    .clicked()
+                                                {
+                                                    request_project_removal =
+                                                        Some((id.clone(), name.clone()));
+                                                }
+                                            },
+                                        );
+                                    });
+                                    ui.add_space(4.0);
+                                    if !has_folder {
+                                        ui.weak(if self.state.lang == AppLang::En {
+                                            "Chat-only project — attach a folder anytime."
+                                        } else {
+                                            "Проєкт лише з чатами — папку можна прив’язати пізніше."
+                                        });
+                                    }
+                                    if chats.is_empty() {
+                                        ui.weak(l.no_chats);
+                                    }
+                                    for (chat_id, title) in &chats {
+                                        ui.horizontal(|ui| {
+                                            ui.add_space(10.0);
+                                            let chat_selected =
+                                                self.state.selected_chat.as_deref()
+                                                    == Some(chat_id.as_str());
+                                            if ui
+                                                .add_sized(
+                                                    [ui.available_width(), 30.0],
+                                                    workspace_item_button(
+                                                        title,
+                                                        chat_selected,
+                                                        self.state.dark_theme,
+                                                    ),
+                                                )
+                                                .on_hover_text(title)
+                                                .clicked()
+                                            {
+                                                self.open_project_chat(&id, chat_id);
+                                            }
+                                        });
+                                    }
+                                    ui.add_space(4.0);
+                                    if has_folder {
+                                        if ui
+                                            .add_sized(
+                                                [ui.available_width(), 30.0],
+                                                styled_button(
+                                                    if self.state.lang == AppLang::En {
+                                                        "Project files"
+                                                    } else {
+                                                        "Файли проєкту"
+                                                    },
+                                                    self.state.dark_theme,
+                                                    false,
+                                                ),
+                                            )
+                                            .clicked()
+                                            && self.select_project(&id)
+                                        {
+                                            self.show_project_files = true;
+                                            self.refresh_project_files();
+                                        }
+                                    } else if ui
+                                        .add_sized(
+                                            [ui.available_width(), 30.0],
+                                            styled_button(
+                                                if self.state.lang == AppLang::En {
+                                                    "Attach a folder…"
+                                                } else {
+                                                    "Прив’язати папку…"
+                                                },
+                                                self.state.dark_theme,
+                                                false,
+                                            ),
+                                        )
+                                        .clicked()
+                                    {
+                                        if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                                            self.attach_project_folder(&id, path);
+                                        }
+                                    }
+                                });
                         }
                     });
             });
+        let resize_handle_rect = egui::Rect::from_min_max(
+            egui::pos2(
+                sidebar_panel.response.rect.right() - 6.0,
+                sidebar_panel.response.rect.top(),
+            ),
+            egui::pos2(
+                sidebar_panel.response.rect.right() + 6.0,
+                sidebar_panel.response.rect.bottom(),
+            ),
+        );
+        let (pointer_pos, pointer_pressed, pointer_down, pointer_released) = ctx.input(|input| {
+            (
+                input.pointer.interact_pos(),
+                input.pointer.button_pressed(egui::PointerButton::Primary),
+                input.pointer.button_down(egui::PointerButton::Primary),
+                input.pointer.button_released(egui::PointerButton::Primary),
+            )
+        });
+        if !self.workspace_sidebar_drag_active
+            && pointer_pressed
+            && pointer_pos.map_or(false, |pos| resize_handle_rect.contains(pos))
+        {
+            self.workspace_sidebar_drag_active = true;
+        }
+        let resizing_sidebar = self.workspace_sidebar_drag_active;
+        if resizing_sidebar {
+            if let Some(pointer_pos) = pointer_pos {
+                self.state.workspace_sidebar_width = normalize_workspace_sidebar_width(
+                    pointer_pos.x - sidebar_panel.response.rect.left(),
+                );
+                ctx.request_repaint();
+            }
+        }
+        if pointer_pos.map_or(false, |pos| resize_handle_rect.contains(pos))
+            || resizing_sidebar
+        {
+            ctx.set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+        }
+        let handle_color = if resizing_sidebar {
+            ctx.style().visuals.widgets.active.fg_stroke.color
+        } else if pointer_pos.map_or(false, |pos| resize_handle_rect.contains(pos)) {
+            ctx.style().visuals.widgets.hovered.fg_stroke.color
+        } else {
+            ctx.style().visuals.widgets.noninteractive.bg_stroke.color
+        };
+        egui::Area::new(egui::Id::new("workspace_sidebar_resize_handle"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(resize_handle_rect.min)
+            .movable(false)
+            .show(ctx, |ui| {
+                let (handle_rect, _) = ui.allocate_exact_size(
+                    resize_handle_rect.size(),
+                    egui::Sense::drag(),
+                );
+                ui.painter().vline(
+                    handle_rect.center().x,
+                    handle_rect.y_range(),
+                    egui::Stroke::new(1.0, handle_color),
+                );
+            });
+        if resizing_sidebar
+            && (pointer_released || (!pointer_down && !pointer_pressed))
+        {
+            self.save();
+            self.workspace_sidebar_drag_active = false;
+        }
 
         if let Some((project_id, project_name)) = request_project_removal {
             if self.busy {
@@ -2525,21 +4023,25 @@ impl eframe::App for MnemosyneApp {
 
         if self.selected_chat().is_some() {
             let bottom_bg = if self.state.dark_theme {
-                egui::Color32::from_rgb(18, 18, 26)
+                egui::Color32::from_rgb(12, 17, 29)
             } else {
-                egui::Color32::from_rgb(245, 245, 250)
+                egui::Color32::from_rgb(249, 250, 253)
             };
             let bottom_stroke = if self.state.dark_theme {
-                egui::Color32::from_rgb(32, 32, 44)
+                egui::Color32::from_rgb(31, 41, 59)
             } else {
-                egui::Color32::from_rgb(220, 220, 230)
+                egui::Color32::from_rgb(226, 232, 240)
             };
 
             egui::TopBottomPanel::bottom("chat_bottom_input_panel")
                 .frame(
                     egui::Frame::new()
                         .fill(bottom_bg)
-                        .inner_margin(egui::Margin::symmetric(14, 8))
+                        .inner_margin(if compact_height {
+                            egui::Margin::symmetric(10, 6)
+                        } else {
+                            egui::Margin::symmetric(16, 10)
+                        })
                         .stroke(egui::Stroke::new(1.0, bottom_stroke)),
                 )
                 .show(ctx, |ui| {
@@ -2554,7 +4056,20 @@ impl eframe::App for MnemosyneApp {
                         };
                         ui.horizontal(|ui| {
                             ui.colored_label(col, diag);
-                            if ui.small_button("✕").clicked() {
+                            if icon_button(
+                                ui,
+                                UiIcon::Close,
+                                self.state.dark_theme,
+                                false,
+                                true,
+                            )
+                                .on_hover_text(if self.state.lang == AppLang::En {
+                                    "Dismiss"
+                                } else {
+                                    "Закрити"
+                                })
+                                .clicked()
+                            {
                                 dismiss_diagnostics = true;
                             }
                         });
@@ -2573,8 +4088,21 @@ impl eframe::App for MnemosyneApp {
                                     .unwrap_or("файл")
                                     .to_owned();
                                 ui.horizontal(|ui| {
-                                    ui.label(format!("📎 {name}"));
-                                    if ui.small_button("×").clicked() {
+                                    ui.label(format!("File: {name}"));
+                                    if icon_button(
+                                        ui,
+                                        UiIcon::Close,
+                                        self.state.dark_theme,
+                                        false,
+                                        true,
+                                    )
+                                        .on_hover_text(if self.state.lang == AppLang::En {
+                                            "Remove attachment"
+                                        } else {
+                                            "Прибрати вкладення"
+                                        })
+                                        .clicked()
+                                    {
                                         remove_attachment = Some(index);
                                     }
                                 });
@@ -2585,9 +4113,16 @@ impl eframe::App for MnemosyneApp {
                         self.pending_attachments.remove(index);
                     }
 
-                    ui.horizontal_wrapped(|ui| {
+                    egui::ScrollArea::horizontal()
+                        .id_salt("chat_prompt_shortcuts")
+                        .max_height(36.0)
+                        .show(ui, |ui| ui.horizontal(|ui| {
                         if ui
-                            .button(l.check_diagnostics_btn)
+                            .add(styled_button(
+                                l.check_diagnostics_btn,
+                                self.state.dark_theme,
+                                false,
+                            ))
                             .on_hover_text(l.check_diagnostics_hint)
                             .clicked()
                         {
@@ -2598,59 +4133,120 @@ impl eframe::App for MnemosyneApp {
                         }
                         for (label, prompt) in [
                             (
-                                "Пояснити проєкт",
-                                "Проаналізуй структуру проєкту та коротко поясни його архітектуру.",
+                                if self.state.lang == AppLang::En {
+                                    "Explain project"
+                                } else {
+                                    "Пояснити проєкт"
+                                },
+                                if self.state.lang == AppLang::En {
+                                    "Analyze the project structure and briefly explain its architecture."
+                                } else {
+                                    "Проаналізуй структуру проєкту та коротко поясни його архітектуру."
+                                },
                             ),
                             (
-                                "Знайти проблеми",
-                                "Перевір проєкт на очевидні помилки й запропонуй план їх виправлення.",
+                                if self.state.lang == AppLang::En {
+                                    "Find issues"
+                                } else {
+                                    "Знайти проблеми"
+                                },
+                                if self.state.lang == AppLang::En {
+                                    "Check the project for obvious issues and suggest a plan to fix them."
+                                } else {
+                                    "Перевір проєкт на очевидні помилки й запропонуй план їх виправлення."
+                                },
                             ),
                             (
-                                "Спланувати функцію",
-                                "Допоможи спланувати реалізацію нової функції: спочатку уточни вимоги, якщо потрібно.",
+                                if self.state.lang == AppLang::En {
+                                    "Plan feature"
+                                } else {
+                                    "Спланувати функцію"
+                                },
+                                if self.state.lang == AppLang::En {
+                                    "Help plan a new feature; first clarify requirements if needed."
+                                } else {
+                                    "Допоможи спланувати реалізацію нової функції: спочатку уточни вимоги, якщо потрібно."
+                                },
                             ),
                         ] {
-                            if ui.small_button(label).clicked() {
+                            if ui.add(styled_button(label, self.state.dark_theme, false)).clicked() {
                                 self.draft = prompt.to_owned();
                             }
                         }
-                    });
+                    }));
 
-                    ui.horizontal(|ui| {
-                        if ui
-                            .button("📎")
-                            .on_hover_text(l.attach_btn)
-                            .clicked()
-                        {
-                            self.add_attachments();
-                        }
-                        let text_edit = egui::TextEdit::multiline(&mut self.draft)
-                            .desired_rows(2)
-                            .hint_text(l.chat_placeholder);
-                        let send_btn_width = 85.0;
-                        let input_width = (ui.available_width() - send_btn_width - 8.0).max(120.0);
-                        let input = ui.add_sized([input_width, 42.0], text_edit);
-                        let enter_pressed = input.has_focus()
-                            && ui.input(|input| input.key_pressed(egui::Key::Enter))
-                            && !ui.input(|input| input.modifiers.shift);
-                        if enter_pressed {
-                            self.send_message();
-                        }
-                        if ui
-                            .add_enabled(!self.busy, egui::Button::new(l.send_btn).min_size(egui::vec2(send_btn_width, 42.0)))
-                            .clicked()
-                        {
-                            self.send_message();
-                        }
-                    });
+                    egui::Frame::new()
+                        .fill(ui.visuals().extreme_bg_color)
+                        .stroke(egui::Stroke::new(
+                            1.0,
+                            if self.state.dark_theme {
+                                egui::Color32::from_rgb(45, 59, 83)
+                            } else {
+                                egui::Color32::from_rgb(211, 220, 235)
+                            },
+                        ))
+                        .corner_radius(egui::CornerRadius::same(12))
+                        .inner_margin(if compact_height {
+                            egui::Margin::symmetric(6, 4)
+                        } else {
+                            egui::Margin::symmetric(8, 7)
+                        })
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                if icon_button(
+                                    ui,
+                                    UiIcon::Attachment,
+                                    self.state.dark_theme,
+                                    false,
+                                    true,
+                                )
+                                    .on_hover_text(l.attach_btn)
+                                    .clicked()
+                                {
+                                    self.add_attachments();
+                                }
+                                let text_edit = egui::TextEdit::multiline(&mut self.draft)
+                                    .desired_rows(if compact_height { 1 } else { 2 })
+                                    .frame(false)
+                                    .hint_text(l.chat_placeholder);
+                                let send_btn_width = if compact_width { 112.0 } else { 132.0 };
+                                let input_width =
+                                    (ui.available_width() - send_btn_width - 8.0).max(100.0);
+                                let input_height = if compact_height { 42.0 } else { 54.0 };
+                                let input = ui.add_sized([input_width, input_height], text_edit);
+                                let enter_pressed = input.has_focus()
+                                    && ui.input(|input| input.key_pressed(egui::Key::Enter))
+                                    && !ui.input(|input| input.modifiers.shift);
+                                if enter_pressed {
+                                    self.send_message();
+                                }
+                                if icon_text_button(
+                                    ui,
+                                    UiIcon::Send,
+                                    self.state.dark_theme,
+                                    true,
+                                    !self.busy,
+                                    l.send_btn,
+                                    egui::vec2(send_btn_width, if compact_height { 36.0 } else { 42.0 }),
+                                )
+                                    .clicked()
+                                {
+                                    self.send_message();
+                                }
+                            });
+                        });
 
-                    ui.weak(if self.state.lang == AppLang::En {
-                        "Enter to send · Shift+Enter for new line"
-                    } else {
-                        "Enter — надіслати · Shift+Enter — новий рядок"
-                    });
+                    if !compact_height {
+                        ui.weak(if self.state.lang == AppLang::En {
+                            "Enter to send · Shift+Enter for new line"
+                        } else {
+                            "Enter — надіслати · Shift+Enter — новий рядок"
+                        });
+                    }
                 });
         }
+
+        self.show_project_files_panel(ctx);
 
         egui::CentralPanel::default().show(ctx, |ui| {
             // ── Status bar ────────────────────────────────────────────────────
@@ -2682,7 +4278,7 @@ impl eframe::App for MnemosyneApp {
                     });
                 });
                 if let Some(tool) = &self.current_tool {
-                    ui.weak(format!("🔧 {tool}"));
+                    ui.weak(format!("Tool: {tool}"));
                 }
             }
 
@@ -2698,6 +4294,16 @@ impl eframe::App for MnemosyneApp {
                                 && active_chat_id == &chat.id
                         },
                     );
+                    let is_activity_chat = self.activity_chat.as_ref().is_some_and(
+                        |(activity_project_id, activity_chat_id)| {
+                            activity_project_id == &project_id && activity_chat_id == &chat_id
+                        },
+                    );
+                    let agent_activity = if is_activity_chat {
+                        self.agent_activity.clone()
+                    } else {
+                        Vec::new()
+                    };
                     let streaming_content = self.streaming_content.clone();
                     let messages: Vec<(usize, MessageRole, String, Vec<PathBuf>, String)> = chat
                         .messages
@@ -2714,69 +4320,153 @@ impl eframe::App for MnemosyneApp {
                         })
                         .collect();
                     let turn_file_undo = chat.turn_file_undo.clone();
-                    ui.horizontal(|ui| {
-                        if editing_this_chat {
-                            ui.add(
-                                egui::TextEdit::singleline(&mut self.chat_title_draft)
-                                    .desired_width(260.0),
-                            );
-                            if ui.button("Зберегти назву").clicked() {
-                                save_chat_rename = Some((
-                                    project_id.clone(),
-                                    chat_id.clone(),
-                                    self.chat_title_draft.clone(),
-                                ));
-                            }
-                            if ui.button("Скасувати").clicked() {
-                                cancel_chat_rename = true;
-                            }
-                        } else {
-                            ui.heading(title.clone());
-                            if ui.small_button(l.export_chat).clicked() {
-                                request_chat_export =
-                                    Some((project_id.clone(), chat_id.clone()));
-                            }
-                            if ui.small_button(l.rename_chat).clicked() {
-                                start_chat_rename = Some((chat_id.clone(), title.clone()));
-                            }
-                            if ui
-                                .add_enabled(!self.busy, egui::Button::new(l.clear_history))
-                                .clicked()
-                            {
-                                request_chat_clear =
-                                    Some((project_id.clone(), chat_id.clone(), title.clone()));
-                            }
-                            if ui
-                                .add_enabled(!self.busy, egui::Button::new(l.delete_chat))
-                                .clicked()
-                            {
-                                request_chat_delete =
-                                    Some((project_id.clone(), chat_id.clone(), title.clone()));
-                            }
-                        }
-                    });
+                    let assistant_models = chat.assistant_models.clone();
+                    egui::Frame::new()
+                        .fill(ui.visuals().faint_bg_color)
+                        .stroke(egui::Stroke::new(
+                            1.0,
+                            if self.state.dark_theme {
+                                egui::Color32::from_rgb(35, 46, 67)
+                            } else {
+                                egui::Color32::from_rgb(229, 234, 243)
+                            },
+                        ))
+                        .corner_radius(egui::CornerRadius::same(11))
+                        .inner_margin(egui::Margin::symmetric(12, 8))
+                        .show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                if editing_this_chat {
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut self.chat_title_draft)
+                                            .desired_width(260.0),
+                                    );
+                                    if ui
+                                        .add(styled_button(
+                                            if self.state.lang == AppLang::En {
+                                                "Save title"
+                                            } else {
+                                                "Зберегти назву"
+                                            },
+                                            self.state.dark_theme,
+                                            true,
+                                        ))
+                                        .clicked()
+                                    {
+                                        save_chat_rename = Some((
+                                            project_id.clone(),
+                                            chat_id.clone(),
+                                            self.chat_title_draft.clone(),
+                                        ));
+                                    }
+                                    if ui
+                                        .add(styled_button(
+                                            if self.state.lang == AppLang::En { "Cancel" } else { "Скасувати" },
+                                            self.state.dark_theme,
+                                            false,
+                                        ))
+                                        .clicked()
+                                    {
+                                        cancel_chat_rename = true;
+                                    }
+                                } else {
+                                    ui.heading(egui::RichText::new(title.clone()).size(19.0));
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            if icon_button(
+                                                ui,
+                                                UiIcon::Trash,
+                                                self.state.dark_theme,
+                                                false,
+                                                !self.busy,
+                                            )
+                                                .on_hover_text(l.delete_chat)
+                                                .clicked()
+                                            {
+                                                request_chat_delete = Some((
+                                                    project_id.clone(),
+                                                    chat_id.clone(),
+                                                    title.clone(),
+                                                ));
+                                            }
+                                            if icon_button(
+                                                ui,
+                                                UiIcon::History,
+                                                self.state.dark_theme,
+                                                false,
+                                                !self.busy,
+                                            )
+                                                .on_hover_text(l.clear_history)
+                                                .clicked()
+                                            {
+                                                request_chat_clear = Some((
+                                                    project_id.clone(),
+                                                    chat_id.clone(),
+                                                    title.clone(),
+                                                ));
+                                            }
+                                            if icon_button(
+                                                ui,
+                                                UiIcon::Pencil,
+                                                self.state.dark_theme,
+                                                false,
+                                                true,
+                                            )
+                                                .on_hover_text(l.rename_chat)
+                                                .clicked()
+                                            {
+                                                start_chat_rename =
+                                                    Some((chat_id.clone(), title.clone()));
+                                            }
+                                            if icon_button(
+                                                ui,
+                                                UiIcon::Export,
+                                                self.state.dark_theme,
+                                                false,
+                                                true,
+                                            )
+                                                .on_hover_text(l.export_chat)
+                                                .clicked()
+                                            {
+                                                request_chat_export =
+                                                    Some((project_id.clone(), chat_id.clone()));
+                                            }
+                                        },
+                                    );
+                                }
+                            });
+                        });
 
-                    // ── Compact chat toolbar (Model, Mode, Context) ───
+                    // ── Compact chat toolbar ───
                     let mut settings_changed = false;
-                    ui.horizontal(|ui| {
-                        ui.label("Модель:");
+                    egui::Frame::new()
+                        .fill(ui.visuals().faint_bg_color)
+                        .corner_radius(egui::CornerRadius::same(11))
+                        .inner_margin(egui::Margin::symmetric(12, 7))
+                        .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(if self.state.lang == AppLang::En { "Model" } else { "Модель" });
                         let selected_model = self.state.local_model.model_name.clone();
                         let model_label = if selected_model.trim().is_empty() {
-                            self.state
-                                .local_model
-                                .ready_models
-                                .first()
-                                .cloned()
-                                .unwrap_or_else(|| "Завантажте модель у LM Studio".to_owned())
+                            if self.state.lang == AppLang::En { "Auto" } else { "Авто" }.to_owned()
                         } else {
-                            selected_model.clone()
+                            let mut short_name: String = selected_model.chars().take(18).collect();
+                            if selected_model.chars().count() > 18 {
+                                short_name.push('…');
+                            }
+                            short_name
                         };
-                        egui::ComboBox::from_id_salt("chat-model-selector")
+                        let model_selector = egui::ComboBox::from_id_salt("chat-model-selector")
+                            .width(if compact_width { 170.0 } else { 220.0 })
                             .selected_text(&model_label)
                             .show_ui(ui, |ui| {
                                 if ui.selectable_label(
                                     selected_model.trim().is_empty(),
-                                    "Автоматично: перша завантажена",
+                                    if self.state.lang == AppLang::En {
+                                        "Automatic: first loaded"
+                                    } else {
+                                        "Автоматично: перша завантажена"
+                                    },
                                 ).clicked() {
                                     self.state.local_model.model_name.clear();
                                     settings_changed = true;
@@ -2795,16 +4485,79 @@ impl eframe::App for MnemosyneApp {
                                     }
                                 }
                             });
-                        ui.weak("LM Studio · локально");
+                        model_selector.response.on_hover_text(if selected_model.trim().is_empty() {
+                            if self.state.lang == AppLang::En {
+                                "Automatically use the first loaded model"
+                            } else {
+                                "Автоматично використовувати першу завантажену модель"
+                            }
+                        } else {
+                            selected_model.as_str()
+                        });
+                        let routing_label = match self.state.local_model.routing_mode {
+                            ModelRoutingMode::Universal => {
+                                if self.state.lang == AppLang::En { "Universal" } else { "Універсальна" }
+                            }
+                            ModelRoutingMode::Automatic => {
+                                if self.state.lang == AppLang::En { "Auto route" } else { "Автомаршрут" }
+                            }
+                            ModelRoutingMode::Coding => {
+                                if self.state.lang == AppLang::En { "Coding model" } else { "Модель коду" }
+                            }
+                            ModelRoutingMode::Vision => {
+                                if self.state.lang == AppLang::En { "Vision model" } else { "Модель зору" }
+                            }
+                            ModelRoutingMode::Decod => "Decod",
+                        };
+                        let routing_selector = egui::ComboBox::from_id_salt("model-routing-mode")
+                            .width(if compact_width { 150.0 } else { 180.0 })
+                            .selected_text(routing_label)
+                            .show_ui(ui, |ui| {
+                                for (mode, label) in [
+                                    (
+                                        ModelRoutingMode::Universal,
+                                        if self.state.lang == AppLang::En { "One universal model" } else { "Одна універсальна модель" },
+                                    ),
+                                    (
+                                        ModelRoutingMode::Automatic,
+                                        if self.state.lang == AppLang::En { "Automatic task routing" } else { "Автоматичний розподіл задач" },
+                                    ),
+                                    (
+                                        ModelRoutingMode::Coding,
+                                        if self.state.lang == AppLang::En { "Coding model" } else { "Модель коду" },
+                                    ),
+                                    (
+                                        ModelRoutingMode::Vision,
+                                        if self.state.lang == AppLang::En { "Image model" } else { "Модель зображень" },
+                                    ),
+                                    (ModelRoutingMode::Decod, "Decod"),
+                                ] {
+                                    if ui
+                                        .selectable_value(
+                                            &mut self.state.local_model.routing_mode,
+                                            mode,
+                                            label,
+                                        )
+                                        .changed()
+                                    {
+                                        settings_changed = true;
+                                    }
+                                }
+                            });
+                        routing_selector.response.on_hover_text(if self.state.lang == AppLang::En {
+                            "Routing uses models configured in Settings; unset roles use the universal model."
+                        } else {
+                            "Використовує моделі з налаштувань; незадані ролі працюють на універсальній моделі."
+                        });
 
                         ui.separator();
 
-                        ui.label("Режим:");
+                        ui.label(if self.state.lang == AppLang::En { "Mode" } else { "Режим" });
                         settings_changed |= ui
                             .selectable_value(
                                 &mut self.state.agent_mode,
                                 AgentMode::Plan,
-                                "План",
+                                if self.state.lang == AppLang::En { "Plan" } else { "План" },
                             )
                             .on_hover_text("План · читання: Claude читає проєкт і планує, без змін файлів.")
                             .changed();
@@ -2818,31 +4571,22 @@ impl eframe::App for MnemosyneApp {
                             .changed();
 
                         ui.separator();
-
-                        ui.label("Контекст:");
-                        egui::ComboBox::from_id_salt("conversation-context-limit")
-                            .selected_text(self.state.context_limit.label())
-                            .show_ui(ui, |ui| {
-                                for limit in [
-                                    ConversationContextLimit::Last5Turns,
-                                    ConversationContextLimit::Last10Turns,
-                                    ConversationContextLimit::Last20Turns,
-                                    ConversationContextLimit::Last40Turns,
-                                    ConversationContextLimit::All,
-                                ] {
-                                    settings_changed |= ui
-                                        .selectable_value(
-                                            &mut self.state.context_limit,
-                                            limit,
-                                            limit.label(),
-                                        )
-                                        .changed();
-                                }
+                        ui.label(egui::RichText::new(if self.state.lang == AppLang::En {
+                            "AUTO · context"
+                        } else {
+                            "АВТО · контекст"
+                        }).weak())
+                            .on_hover_text(if self.state.lang == AppLang::En {
+                                "Automatic context: the latest 10 user turns plus a compact local memory. The full chat history stays saved on this device. The model's configured context window still applies."
+                            } else {
+                                "Контекст автоматичний: 10 останніх запитів і стислий локальний конспект. Повна історія чату зберігається на пристрої. Обмеження контексту самої моделі все одно діє."
                             });
                     });
+                        });
                     if settings_changed {
                         self.save();
                     }
+                    ui.add_space(4.0);
                     ui.weak(l.message_actions_hint);
                     ui.separator();
                     if let Some(memory_summary) = self
@@ -2851,9 +4595,9 @@ impl eframe::App for MnemosyneApp {
                         .filter(|summary| !summary.is_empty())
                     {
                         let label = if self.state.lang == AppLang::En {
-                            "🧠 Local conversation memory (stored on this device)"
+                            "Local conversation memory (stored on this device)"
                         } else {
-                            "🧠 Локальна пам’ять розмови (збережено на цьому пристрої)"
+                            "Локальна пам’ять розмови (збережено на цьому пристрої)"
                         };
                         ui.collapsing(label, |ui| {
                             ui.label(memory_summary);
@@ -2869,13 +4613,13 @@ impl eframe::App for MnemosyneApp {
                     {
                         let label = if self.state.lang == AppLang::En {
                             format!(
-                                "🕸️ Project knowledge graph ({} entities, {} relations)",
+                                "Project knowledge graph ({} entities, {} relations)",
                                 graph.nodes.len(),
                                 graph.edges.len()
                             )
                         } else {
                             format!(
-                                "🕸️ Граф знань проєкту ({} вузлів, {} зв’язків)",
+                                "Граф знань проєкту ({} вузлів, {} зв’язків)",
                                 graph.nodes.len(),
                                 graph.edges.len()
                             )
@@ -2975,11 +4719,51 @@ impl eframe::App for MnemosyneApp {
                                     .inner_margin(egui::Margin::same(12))
                                     .show(ui, |ui| {
                                     ui.horizontal(|ui| {
-                                        ui.strong(egui::RichText::new(if is_user {
-                                            format!("● {}", l.you_label)
+                                        let message_model = assistant_models
+                                            .get(*message_index)
+                                            .and_then(Option::as_deref);
+                                        let is_local_model_connected = message_model.is_some()
+                                            || self.state.local_model.connected;
+                                        let role_color = if is_user {
+                                            egui::Color32::from_rgb(129, 140, 248)
+                                        } else if is_local_model_connected {
+                                            egui::Color32::from_rgb(52, 211, 153)
+                                        } else if self.state.dark_theme {
+                                            egui::Color32::from_rgb(220, 228, 243)
                                         } else {
-                                            format!("✦ {}", l.claude_label)
-                                        }).size(12.0));
+                                            egui::Color32::from_rgb(51, 65, 85)
+                                        };
+                                        let (icon_rect, _) = ui.allocate_exact_size(
+                                            egui::vec2(16.0, 16.0),
+                                            egui::Sense::hover(),
+                                        );
+                                        paint_ui_icon(
+                                            ui.painter(),
+                                            icon_rect.center(),
+                                            if is_user {
+                                                UiIcon::User
+                                            } else if is_local_model_connected {
+                                                UiIcon::Monitor
+                                            } else {
+                                                UiIcon::Assistant
+                                            },
+                                            role_color,
+                                        );
+                                        let role_name = if is_user {
+                                            l.you_label.to_owned()
+                                        } else {
+                                            message_model
+                                                .map(|model| model_nickname(model, self.state.lang))
+                                                .unwrap_or_else(|| {
+                                                    local_agent_nickname(
+                                                        &self.state.local_model,
+                                                        self.state.lang,
+                                                    )
+                                                })
+                                        };
+                                        ui.strong(
+                                            egui::RichText::new(role_name).size(12.0),
+                                        );
                                         ui.with_layout(
                                             egui::Layout::right_to_left(egui::Align::Center),
                                             |ui| ui.weak(time),
@@ -2992,7 +4776,7 @@ impl eframe::App for MnemosyneApp {
                                     }
                                     for attachment in attachments {
                                         ui.weak(format!(
-                                            "📎 {}",
+                                            "File: {}",
                                             attachment
                                                 .file_name()
                                                 .and_then(|name| name.to_str())
@@ -3025,12 +4809,87 @@ impl eframe::App for MnemosyneApp {
                                 });
                                 ui.add_space(8.0);
                             }
+                            if !agent_activity.is_empty() {
+                                egui::Frame::group(ui.style())
+                                    .fill(ui.visuals().faint_bg_color)
+                                    .show(ui, |ui| {
+                                        ui.horizontal(|ui| {
+                                            ui.strong(if self.state.lang == AppLang::En {
+                                                "Agent activity"
+                                            } else {
+                                                "Дії агента"
+                                            });
+                                            ui.weak(if self.state.lang == AppLang::En {
+                                                format!("{} · local only, no prompt tokens", agent_activity.len())
+                                            } else {
+                                                format!("{} · локально, без токенів запиту", agent_activity.len())
+                                            });
+                                        });
+                                        egui::ScrollArea::vertical()
+                                            .id_salt("agent-activity")
+                                            .max_height(170.0)
+                                            .stick_to_bottom(true)
+                                            .show(ui, |ui| {
+                                                for activity in &agent_activity {
+                                                    ui.horizontal(|ui| {
+                                                        match activity.status {
+                                                            AgentActivityStatus::Running => {
+                                                                ui.spinner();
+                                                            }
+                                                            AgentActivityStatus::Complete => {
+                                                                ui.colored_label(
+                                                                    egui::Color32::LIGHT_GREEN,
+                                                                    "✓",
+                                                                );
+                                                            }
+                                                            AgentActivityStatus::Stopped => {
+                                                                ui.weak(if self.state.lang == AppLang::En {
+                                                                    "Stopped"
+                                                                } else {
+                                                                    "Зупинено"
+                                                                });
+                                                            }
+                                                            AgentActivityStatus::Failed => {
+                                                                ui.colored_label(
+                                                                    egui::Color32::LIGHT_RED,
+                                                                    "!",
+                                                                );
+                                                            }
+                                                        }
+                                                        ui.label(format_agent_activity(
+                                                            activity,
+                                                            self.state.lang == AppLang::En,
+                                                        ));
+                                                    });
+                                                }
+                                            });
+                                    });
+                            }
                             if self.busy && is_active_chat {
                                 if !streaming_content.is_empty() {
                                     egui::Frame::group(ui.style())
                                         .fill(ui.visuals().faint_bg_color)
                                         .show(ui, |ui| {
-                                            ui.strong(if self.state.lang == AppLang::En { "Claude · generating response" } else { "Claude · відповідь генерується" });
+                                            ui.strong(format!(
+                                                "{} · {}",
+                                                self.current_model_name
+                                                    .as_deref()
+                                                    .map(|model| model_nickname(
+                                                        model,
+                                                        self.state.lang,
+                                                    ))
+                                                    .unwrap_or_else(|| {
+                                                        local_agent_nickname(
+                                                            &self.state.local_model,
+                                                            self.state.lang,
+                                                        )
+                                                    }),
+                                                if self.state.lang == AppLang::En {
+                                                    "generating response"
+                                                } else {
+                                                    "генерує відповідь"
+                                                }
+                                            ));
                                             ui.label(&streaming_content);
                                         });
                                 }
@@ -3043,16 +4902,78 @@ impl eframe::App for MnemosyneApp {
                 }
                 None => {
                     ui.vertical_centered(|ui| {
-                        ui.add_space(100.0);
-                        if self.selected_project().is_some() {
-                            ui.heading(l.no_chats);
-                            if ui.button(l.new_chat).clicked() {
-                                request_create_chat = true;
-                            }
-                        } else {
-                            ui.heading(l.no_project);
-                            ui.label(l.select_or_create);
-                        }
+                        ui.add_space((ui.available_height() * 0.18).max(48.0));
+                        egui::Frame::new()
+                            .fill(ui.visuals().faint_bg_color)
+                            .stroke(egui::Stroke::new(
+                                1.0,
+                                if self.state.dark_theme {
+                                    egui::Color32::from_rgb(39, 51, 74)
+                                } else {
+                                    egui::Color32::from_rgb(226, 232, 242)
+                                },
+                            ))
+                            .corner_radius(egui::CornerRadius::same(18))
+                            .inner_margin(egui::Margin::symmetric(34, 30))
+                            .show(ui, |ui| {
+                                ui.set_max_width(420.0);
+                                ui.vertical_centered(|ui| {
+                                    egui::Frame::new()
+                                        .fill(egui::Color32::from_rgb(79, 70, 229))
+                                        .corner_radius(egui::CornerRadius::same(16))
+                                        .inner_margin(egui::Margin::same(12))
+                                        .show(ui, |ui| {
+                                            let (icon_rect, _) = ui.allocate_exact_size(
+                                                egui::vec2(32.0, 32.0),
+                                                egui::Sense::hover(),
+                                            );
+                                            paint_ui_icon(
+                                                ui.painter(),
+                                                icon_rect.center(),
+                                                UiIcon::Assistant,
+                                                egui::Color32::WHITE,
+                                            );
+                                        });
+                                    ui.add_space(14.0);
+                                    if self.selected_project().is_some() {
+                                        ui.heading(egui::RichText::new(if self.state.lang == AppLang::En {
+                                            "Start a new conversation"
+                                        } else {
+                                            "Почніть нову розмову"
+                                        }).size(22.0));
+                                        ui.label(egui::RichText::new(l.no_chats).weak());
+                                        ui.add_space(12.0);
+                                        if ui
+                                            .add(styled_button(
+                                                l.new_chat,
+                                                self.state.dark_theme,
+                                                true,
+                                            ))
+                                            .clicked()
+                                        {
+                                            request_create_chat = true;
+                                        }
+                                    } else {
+                                        ui.heading(egui::RichText::new(if self.state.lang == AppLang::En {
+                                            "Your workspace starts here"
+                                        } else {
+                                            "Ваш робочий простір починається тут"
+                                        }).size(22.0));
+                                        ui.label(egui::RichText::new(l.select_or_create).weak());
+                                        ui.add_space(12.0);
+                                        if ui
+                                            .add(styled_button(
+                                                l.add_project,
+                                                self.state.dark_theme,
+                                                true,
+                                            ))
+                                            .clicked()
+                                        {
+                                            self.creating_project = true;
+                                        }
+                                    }
+                                });
+                            });
                     });
                 }
             }
@@ -3573,180 +5494,6 @@ impl eframe::App for MnemosyneApp {
             }
         }
 
-        if self.show_project_files {
-            let project_name = self.selected_project().map(|project| project.name.clone());
-            let mut show_files = self.show_project_files;
-            let mut refresh_files = false;
-            let mut requested_file = None;
-            let mut requested_document = None;
-            let mut save_file = false;
-            egui::Window::new("Файли проєкту")
-                .open(&mut show_files)
-                .default_size([900.0, 620.0])
-                .resizable(true)
-                .show(ctx, |ui| {
-                    let Some(project_name) = project_name else {
-                        ui.label("Спершу вибери проєкт.");
-                        return;
-                    };
-                    ui.horizontal(|ui| {
-                        ui.strong(project_name);
-                        if ui.small_button("Оновити список").clicked() {
-                            refresh_files = true;
-                        }
-                        if ui.small_button(if self.state.lang == AppLang::En {
-                            "Open Design preview"
-                        } else {
-                            "Відкрити Design preview"
-                        }).clicked() {
-                            if let Some(project_root) =
-                                self.selected_project().map(|project| project.path.clone())
-                            {
-                                let manifest_root = if project_root.join("mnemosyne-preview.json").is_file() {
-                                    project_root.clone()
-                                } else if project_root.join("output").join("react").join("mnemosyne-preview.json").is_file() {
-                                    project_root.join("output").join("react")
-                                } else {
-                                    project_root.clone()
-                                };
-                                match open_designatio_preview(&manifest_root) {
-                                    Ok(entry) => self.status = Some(format!("✓ Design preview opened: {entry}")),
-                                    Err(error) => self.status = Some(format!("✗ {error}")),
-                                }
-                            }
-                        }
-                        if ui.small_button("+ План").clicked() {
-                            requested_document = Some(ProjectDocumentKind::Plan);
-                        }
-                        if ui.small_button("+ Звіт").clicked() {
-                            requested_document = Some(ProjectDocumentKind::Report);
-                        }
-                        if self.project_files_truncated {
-                            ui.weak("Список обмежено першими 2000 файлами.");
-                        }
-                    });
-                    ui.weak("Документи створюються у docs/plans та docs/reports.");
-                    ui.separator();
-                    ui.columns(2, |columns| {
-                        columns[0].add(
-                            egui::TextEdit::singleline(&mut self.project_file_filter)
-                                .hint_text("Фільтр файлів"),
-                        );
-                        egui::ScrollArea::vertical()
-                            .id_salt("project-file-list")
-                            .show(&mut columns[0], |ui| {
-                                let mut matching_files = 0;
-                                for relative_path in self.project_files.clone() {
-                                    if !project_file_matches_filter(
-                                        &relative_path,
-                                        &self.project_file_filter,
-                                    ) {
-                                        continue;
-                                    }
-                                    matching_files += 1;
-                                    let label = relative_path.to_string_lossy();
-                                    if ui.small_button(label).clicked() {
-                                        requested_file = Some(relative_path);
-                                    }
-                                }
-                                if matching_files == 0 {
-                                    ui.weak(if self.project_files.is_empty() {
-                                        "Файлів проєкту не знайдено."
-                                    } else {
-                                        "За цим фільтром нічого не знайдено."
-                                    });
-                                }
-                            });
-
-                        if let Some(file) = self.open_project_file.as_mut() {
-                            columns[1].horizontal(|ui| {
-                                ui.strong(file.relative_path.to_string_lossy());
-                                if let Some(image) = &file.image {
-                                    ui.weak(format!("{} × {}", image.width, image.height));
-                                } else if file.dirty {
-                                    ui.colored_label(egui::Color32::YELLOW, "Не збережено");
-                                }
-                            });
-                            if file.image.is_none() {
-                                columns[1].horizontal(|ui| {
-                                    if ui
-                                        .button(if file.markdown_preview {
-                                            "Редагувати"
-                                        } else {
-                                            "Перегляд"
-                                        })
-                                        .clicked()
-                                    {
-                                        file.markdown_preview = !file.markdown_preview;
-                                    }
-                                    if ui
-                                        .add_enabled(file.dirty, egui::Button::new("Зберегти"))
-                                        .clicked()
-                                    {
-                                        save_file = true;
-                                    }
-                                });
-                            }
-                            columns[1].separator();
-                            egui::ScrollArea::both()
-                                .id_salt("project-file-content")
-                                .show(&mut columns[1], |ui| {
-                                    if let Some(image) = &file.image {
-                                        let available = ui.available_size();
-                                        let scale = (available.x / image.width as f32)
-                                            .min(available.y / image.height as f32)
-                                            .min(1.0);
-                                        let size = egui::vec2(
-                                            image.width as f32 * scale,
-                                            image.height as f32 * scale,
-                                        );
-                                        ui.image((image.texture.id(), size));
-                                    } else if file.markdown_preview {
-                                        show_markdown_preview(ui, &file.content);
-                                    } else {
-                                        let response = ui.add(
-                                            egui::TextEdit::multiline(&mut file.content)
-                                                .font(egui::TextStyle::Monospace)
-                                                .desired_width(f32::INFINITY)
-                                                .desired_rows(28),
-                                        );
-                                        if response.changed() {
-                                            file.dirty = true;
-                                        }
-                                    }
-                                });
-                        } else {
-                            columns[1].label("Вибери текстовий або Markdown-файл.");
-                        }
-                    });
-                });
-            self.show_project_files = show_files;
-            if refresh_files {
-                self.refresh_project_files();
-            }
-            if let Some(relative_path) = requested_file {
-                self.open_project_file(&relative_path, ctx);
-            }
-            if let Some(kind) = requested_document {
-                if !self.refuse_project_change_with_unsaved_file() {
-                    if let Some(project_root) =
-                        self.selected_project().map(|project| project.path.clone())
-                    {
-                        match create_project_markdown_document(&project_root, kind) {
-                            Ok(relative_path) => {
-                                self.refresh_project_files();
-                                self.open_project_file(&relative_path, ctx);
-                            }
-                            Err(error) => self.status = Some(error),
-                        }
-                    }
-                }
-            }
-            if save_file {
-                self.save_open_project_file();
-            }
-        }
-
         if self.show_settings {
             let mut show_settings = self.show_settings;
             egui::Window::new(l.settings_title)
@@ -3761,22 +5508,37 @@ impl eframe::App for MnemosyneApp {
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             // ── Appearance & Language ─────────────────────────────────
-                    ui.heading(if self.state.lang == AppLang::En { "🎨 Appearance & Language" } else { "🎨 Вигляд та мова" });
+                    icon_heading(
+                        ui,
+                        UiIcon::Palette,
+                        self.state.dark_theme,
+                        if self.state.lang == AppLang::En {
+                            "Appearance & Language"
+                        } else {
+                            "Вигляд та мова"
+                        },
+                    );
                     ui.horizontal(|ui| {
                         ui.label(format!("{}:", l.theme_label));
                         if ui.selectable_value(&mut self.state.dark_theme, true, l.theme_dark).clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(
+                                egui::SystemTheme::Dark,
+                            ));
                             self.save();
                         }
                         if ui.selectable_value(&mut self.state.dark_theme, false, l.theme_light).clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(
+                                egui::SystemTheme::Light,
+                            ));
                             self.save();
                         }
                     });
                     ui.horizontal(|ui| {
                         ui.label(format!("{}:", l.lang_label));
-                        if ui.selectable_value(&mut self.state.lang, AppLang::Uk, "🇺🇦 Українська").clicked() {
+                        if ui.selectable_value(&mut self.state.lang, AppLang::Uk, "Українська").clicked() {
                             self.save();
                         }
-                        if ui.selectable_value(&mut self.state.lang, AppLang::En, "🇬🇧 English").clicked() {
+                        if ui.selectable_value(&mut self.state.lang, AppLang::En, "English").clicked() {
                             self.save();
                         }
                     });
@@ -3788,7 +5550,12 @@ impl eframe::App for MnemosyneApp {
                     ui.separator();
 
                     // ── Local Model (LM Studio / Ollama) ──────────────────────
-                    ui.heading(format!("🖥 {}", l.local_model_section));
+                    icon_heading(
+                        ui,
+                        UiIcon::Monitor,
+                        self.state.dark_theme,
+                        l.local_model_section,
+                    );
                     ui.weak(l.local_model_hint);
                     ui.add_space(4.0);
 
@@ -3824,7 +5591,8 @@ impl eframe::App for MnemosyneApp {
                             }
                         });
 
-                        if !self.state.local_model.ready_models.is_empty() {
+                        let available_models = self.state.local_model.ready_models.clone();
+                        if !available_models.is_empty() {
                             ui.add_space(4.0);
                             ui.label(l.local_model_pick);
                             let current_display = if self.state.local_model.model_name.is_empty() {
@@ -3838,11 +5606,13 @@ impl eframe::App for MnemosyneApp {
                                     let auto_label = if self.state.lang == AppLang::En { "— auto / loaded —" } else { "— авто / поточна —" };
                                     if ui.selectable_label(self.state.local_model.model_name.is_empty(), auto_label).clicked() {
                                         self.state.local_model.model_name.clear();
+                                        self.save();
                                     }
-                                    for model_id in &self.state.local_model.ready_models {
+                                    for model_id in &available_models {
                                         let is_sel = self.state.local_model.model_name == *model_id;
                                         if ui.selectable_label(is_sel, model_id).clicked() {
                                             self.state.local_model.model_name = model_id.clone();
+                                            self.save();
                                         }
                                     }
                                 });
@@ -3850,10 +5620,54 @@ impl eframe::App for MnemosyneApp {
 
                         ui.add_space(4.0);
                         ui.label(l.local_model_name);
-                        ui.add(
+                        if ui.add(
                             egui::TextEdit::singleline(&mut self.state.local_model.model_name)
                                 .hint_text(l.local_model_name_hint),
+                        ).changed() {
+                            self.save();
+                        }
+
+                        ui.add_space(8.0);
+                        ui.separator();
+                        ui.label(if self.state.lang == AppLang::En {
+                            "Optional task-specific models"
+                        } else {
+                            "Необов’язкові моделі для окремих задач"
+                        });
+                        ui.weak(if self.state.lang == AppLang::En {
+                            "Choose from models exposed by this local server. Empty roles use the universal model."
+                        } else {
+                            "Виберіть модель із доступних на цьому локальному сервері. Порожні ролі використовують універсальну."
+                        });
+                        let available_models = self.state.local_model.ready_models.clone();
+                        let mut profiles_changed = false;
+                        profiles_changed |= model_profile_selector(
+                            ui,
+                            "coding-model-profile",
+                            if self.state.lang == AppLang::En { "Coding" } else { "Кодування" },
+                            &mut self.state.local_model.coding_model,
+                            &available_models,
+                            self.state.lang,
                         );
+                        profiles_changed |= model_profile_selector(
+                            ui,
+                            "vision-model-profile",
+                            if self.state.lang == AppLang::En { "Images" } else { "Зображення" },
+                            &mut self.state.local_model.vision_model,
+                            &available_models,
+                            self.state.lang,
+                        );
+                        profiles_changed |= model_profile_selector(
+                            ui,
+                            "decod-model-profile",
+                            "Decod",
+                            &mut self.state.local_model.decod_model,
+                            &available_models,
+                            self.state.lang,
+                        );
+                        if profiles_changed {
+                            self.save();
+                        }
 
                         if self.state.local_model.connected {
                             ui.colored_label(
@@ -3874,7 +5688,12 @@ impl eframe::App for MnemosyneApp {
                     ui.separator();
 
                     // ── Claude Code CLI ───────────────────────────────────────
-                    ui.heading(format!("💻 {}", l.claude_cli_section));
+                    icon_heading(
+                        ui,
+                        UiIcon::Terminal,
+                        self.state.dark_theme,
+                        l.claude_cli_section,
+                    );
                     let claude_installed = self.claude_installed;
                     if claude_installed {
                         ui.colored_label(egui::Color32::LIGHT_GREEN, format!("{} на PATH", l.claude_cli_found));
@@ -3886,13 +5705,16 @@ impl eframe::App for MnemosyneApp {
                             "Встановіть Claude Code CLI, щоб користуватися агентом та його інструментами з локальною моделлю."
                         });
                         ui.horizontal(|ui| {
-                            if ui.add_enabled(
-                                !self.installing_claude_cli,
-                                egui::Button::new(if self.installing_claude_cli {
+                            if icon_labeled_button(
+                                ui,
+                                UiIcon::Export,
+                                self.state.dark_theme,
+                                if self.installing_claude_cli {
                                     if self.state.lang == AppLang::En { "Installing Claude Code CLI…" } else { "Встановлюю Claude Code CLI…" }
                                 } else {
-                                    if self.state.lang == AppLang::En { "⚡ Auto-install via npm" } else { "⚡ Автоматично встановити через npm" }
-                                }),
+                                    if self.state.lang == AppLang::En { "Auto-install via npm" } else { "Автоматично встановити через npm" }
+                                },
+                                !self.installing_claude_cli,
                             ).on_hover_text("npm install -g @anthropic-ai/claude-code").clicked() {
                                 self.install_claude_cli_background();
                             }
@@ -3909,7 +5731,7 @@ impl eframe::App for MnemosyneApp {
                     ui.separator();
 
                     // ── Decod MCP ─────────────────────────────────────────────
-                    ui.heading(format!("⚙ {}", l.decod_section));
+                    ui.heading(l.decod_section);
                     let mut decod_enabled = self.state.decod_mcp_enabled;
                     if ui.checkbox(&mut decod_enabled, l.decod_enable).changed() {
                         self.state.decod_mcp_enabled = decod_enabled;
@@ -3944,7 +5766,7 @@ impl eframe::App for MnemosyneApp {
                     // ── Designatio MCP ──────────────────────────────────────────
                     ui.add_space(12.0);
                     ui.separator();
-                    ui.heading(format!("⚙ {}", l.designatio_section));
+                    ui.heading(l.designatio_section);
                     let mut designatio_enabled = self.state.designatio_mcp_enabled;
                     if ui.checkbox(&mut designatio_enabled, l.designatio_enable).changed() {
                         self.state.designatio_mcp_enabled = designatio_enabled;
@@ -4045,9 +5867,12 @@ impl eframe::App for MnemosyneApp {
 
                     ui.horizontal(|ui| {
                         if ui.button(l.auto_rules_btn).clicked() {
-                            if let Some(project) = self.selected_project() {
+                            if let Some(project_path) = self
+                                .selected_project()
+                                .and_then(|project| project.path.as_deref())
+                            {
                                 match ensure_curated_project_rules(
-                                    &project.path,
+                                    project_path,
                                     self.state.caveman_mode,
                                     self.state.karpathy_rules,
                                     self.state.decod_mcp_enabled,
@@ -4056,7 +5881,9 @@ impl eframe::App for MnemosyneApp {
                                     Err(e) => self.status = Some(format!("Помилка: {e}")),
                                 }
                             } else {
-                                self.status = Some(l.select_or_create.to_string());
+                                self.status = Some(
+                                    "Спочатку прив’яжіть папку до проєкту.".to_owned(),
+                                );
                             }
                         }
                     });
@@ -4064,20 +5891,32 @@ impl eframe::App for MnemosyneApp {
                     // ── Updates & Maintenance ─────────────────────────────────
                     ui.add_space(12.0);
                     ui.separator();
-                    ui.heading(if self.state.lang == AppLang::En { "🔄 Updates & Maintenance" } else { "🔄 Оновлення та обслуговування" });
+                    icon_heading(
+                        ui,
+                        UiIcon::Refresh,
+                        self.state.dark_theme,
+                        if self.state.lang == AppLang::En {
+                            "Updates & Maintenance"
+                        } else {
+                            "Оновлення та обслуговування"
+                        },
+                    );
                     ui.label(if self.state.lang == AppLang::En {
                         "Keep Claude Code CLI, Decod reverse engineering engine, and Python dependencies up-to-date."
                     } else {
                         "Оновлення Claude Code CLI, RE-рушія Decod та Python-модулів в один клік."
                     });
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(
-                            !self.updating_components,
-                            egui::Button::new(if self.updating_components {
+                        if icon_labeled_button(
+                            ui,
+                            UiIcon::Refresh,
+                            self.state.dark_theme,
+                            if self.updating_components {
                                 if self.state.lang == AppLang::En { "Updating components…" } else { "Оновлюю компоненти…" }
                             } else {
-                                if self.state.lang == AppLang::En { "🔄 Update All Components" } else { "🔄 Оновити всі компоненти" }
-                            }),
+                                if self.state.lang == AppLang::En { "Update All Components" } else { "Оновити всі компоненти" }
+                            },
+                            !self.updating_components,
                         ).on_hover_text(if self.state.lang == AppLang::En { "Runs npm update for Claude and git pull + pip for Decod" } else { "Запускає оновлення Claude через npm, а Decod через git pull та pip" }).clicked() {
                             self.update_all_components();
                         }
@@ -4101,6 +5940,25 @@ fn state_path() -> Result<PathBuf, String> {
     Ok(data_dir.join("state.json"))
 }
 
+fn project_workspace_path(project_id: &str, project_path: Option<&Path>) -> Result<PathBuf, String> {
+    let path = if let Some(project_path) = project_path {
+        project_path.to_owned()
+    } else {
+        dirs::data_local_dir()
+            .ok_or_else(|| "Не вдалося визначити системну папку даних.".to_owned())?
+            .join("Mnemosyne")
+            .join("chat-workspaces")
+            .join(project_id)
+    };
+    fs::create_dir_all(&path)
+        .map_err(|error| format!("Не вдалося відкрити робочу папку проєкту: {error}"))?;
+    Ok(path)
+}
+
+fn latest_project_chat_id(project: &Project) -> Option<String> {
+    project.chats.first().map(|chat| chat.id.clone())
+}
+
 fn load_state() -> Result<AppState, String> {
     let path = state_path()?;
     if !path.exists() {
@@ -4113,14 +5971,13 @@ fn load_state() -> Result<AppState, String> {
     if state.decod_mcp_path.trim().is_empty() {
         state.decod_mcp_path = default_decod_path();
     }
-    normalize_local_memory_state(&mut state);
+    normalize_loaded_state(&mut state);
     Ok(state)
 }
 
-fn normalize_local_memory_state(state: &mut AppState) {
-    if state.context_limit == ConversationContextLimit::All {
-        state.context_limit = ConversationContextLimit::Last10Turns;
-    }
+fn normalize_loaded_state(state: &mut AppState) {
+    state.workspace_sidebar_width =
+        normalize_workspace_sidebar_width(state.workspace_sidebar_width);
     for chat in state.projects.iter_mut().flat_map(|project| &mut project.chats) {
         if chat.memory_summary.chars().count() > MAX_MEMORY_SUMMARY_CHARS {
             chat.memory_summary = excerpt_with_ends(&chat.memory_summary, MAX_MEMORY_SUMMARY_CHARS);
@@ -4757,19 +6614,13 @@ fn show_markdown_preview(ui: &mut egui::Ui, markdown: &str) {
     }
 }
 
-fn conversation_context(
-    messages: &[Message],
-    context_limit: ConversationContextLimit,
-) -> &[Message] {
-    let Some(max_user_turns) = context_limit.user_turns() else {
-        return messages;
-    };
+fn conversation_context(messages: &[Message]) -> &[Message] {
     let start = messages
         .iter()
         .enumerate()
         .rev()
         .filter(|(_, message)| message.role == MessageRole::User)
-        .nth(max_user_turns.saturating_sub(1))
+        .nth(AUTO_CONTEXT_RECENT_USER_TURNS.saturating_sub(1))
         .map(|(index, _)| index)
         .unwrap_or(0);
     &messages[start..]
@@ -4903,13 +6754,12 @@ fn excerpt_with_ends(text: &str, max_chars: usize) -> String {
 }
 
 fn compact_all_chat_memories_locally(state: &mut AppState) -> (usize, usize) {
-    let context_limit = state.context_limit;
     let mut compacted_chats = 0;
     let mut compacted_messages = 0;
     for project in &mut state.projects {
         for chat in &mut project.chats {
             let recent_context = bounded_conversation_context(
-                conversation_context(&chat.messages, context_limit),
+                conversation_context(&chat.messages),
                 MAX_CONVERSATION_CHARS,
             );
             let context_start = chat.messages.len().saturating_sub(recent_context.len());
@@ -5340,6 +7190,16 @@ fn chat_branch_before_message(
         id: Uuid::new_v4().to_string(),
         title,
         messages: source.messages[..user_message_index].to_vec(),
+        assistant_models: {
+            let mut models = source
+                .assistant_models
+                .iter()
+                .take(user_message_index)
+                .cloned()
+                .collect::<Vec<_>>();
+            models.resize(user_message_index, None);
+            models
+        },
         turn_file_undo: source
             .turn_file_undo
             .iter()
@@ -5362,6 +7222,7 @@ fn clear_chat_messages(project: &mut Project, chat_id: &str) -> bool {
         return false;
     };
     chat.messages.clear();
+    chat.assistant_models.clear();
     chat.turn_file_undo.clear();
     chat.memory_summary.clear();
     chat.memory_compacted_through = 0;
@@ -6238,12 +8099,38 @@ fn run_claude(
                         update: ClaudeStreamUpdate::Text(text),
                     });
                 }
-                Ok(Some(ClaudeStreamEvent::Tool(tool))) => {
+                Ok(Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Started { id, name }))) => {
                     let _ = stream_tx.send(ClaudeStreamChunk {
                         project_id: project_id.to_owned(),
                         chat_id: chat_id.to_owned(),
-                        update: ClaudeStreamUpdate::Tool(tool),
+                        update: ClaudeStreamUpdate::Tool(AgentActivity {
+                            id,
+                            name,
+                            target: None,
+                            status: AgentActivityStatus::Running,
+                        }),
                     });
+                }
+                Ok(Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Calls(calls)))) => {
+                    for call in calls {
+                        let _ = stream_tx.send(ClaudeStreamChunk {
+                            project_id: project_id.to_owned(),
+                            chat_id: chat_id.to_owned(),
+                            update: ClaudeStreamUpdate::Tool(agent_activity_from_call(
+                                call,
+                                project_path,
+                            )),
+                        });
+                    }
+                }
+                Ok(Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Finished(ids)))) => {
+                    for id in ids {
+                        let _ = stream_tx.send(ClaudeStreamChunk {
+                            project_id: project_id.to_owned(),
+                            chat_id: chat_id.to_owned(),
+                            update: ClaudeStreamUpdate::ToolFinished(id),
+                        });
+                    }
                 }
                 Ok(Some(ClaudeStreamEvent::Result(text))) => final_text = Some(text),
                 Ok(Some(ClaudeStreamEvent::Error(error))) => {
@@ -6301,9 +8188,130 @@ fn run_claude(
 
 enum ClaudeStreamEvent {
     Text(String),
-    Tool(String),
+    Tool(ClaudeToolEvent),
     Result(String),
     Error(String),
+}
+
+fn agent_activity_from_call(call: ClaudeToolCall, project_root: &Path) -> AgentActivity {
+    let target = tool_activity_target(&call.name, &call.input, project_root);
+    AgentActivity {
+        id: call.id,
+        name: call.name,
+        target,
+        status: AgentActivityStatus::Running,
+    }
+}
+
+fn tool_activity_target(
+    tool_name: &str,
+    input: &serde_json::Value,
+    project_root: &Path,
+) -> Option<String> {
+    let mut candidate = ["file_path", "notebook_path", "target_file", "target_path", "path"]
+        .iter()
+        .find_map(|key| input.get(key).and_then(serde_json::Value::as_str));
+    if candidate.is_none()
+        && matches!(tool_name.to_ascii_lowercase().as_str(), "glob" | "grep")
+    {
+        candidate = ["pattern", "glob"]
+            .iter()
+            .find_map(|key| input.get(key).and_then(serde_json::Value::as_str));
+    }
+    let candidate = candidate?.trim();
+    if candidate.is_empty() {
+        return None;
+    }
+
+    let path = Path::new(candidate);
+    let display = if path.is_absolute() {
+        path.strip_prefix(project_root)
+            .map(|relative| relative.to_string_lossy().into_owned())
+            .or_else(|_| {
+                path.file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .ok_or(())
+            })
+            .unwrap_or_else(|_| "external file".to_owned())
+    } else {
+        candidate.to_owned()
+    };
+    Some(display.chars().take(180).collect())
+}
+
+fn format_agent_activity(activity: &AgentActivity, is_english: bool) -> String {
+    let tool = activity.name.to_ascii_lowercase();
+    let action = match tool.as_str() {
+        "read" | "ls" => {
+            if is_english { "Reading" } else { "Читає" }
+        }
+        "glob" | "grep" => {
+            if is_english { "Searching" } else { "Шукає" }
+        }
+        "edit" | "write" | "multiedit" | "notebookedit" => {
+            if is_english { "Editing" } else { "Змінює" }
+        }
+        "bash" => {
+            if is_english { "Running a command" } else { "Виконує команду" }
+        }
+        _ if tool.starts_with("mcp__") => {
+            if is_english { "Using MCP tool" } else { "Використовує MCP-інструмент" }
+        }
+        _ => {
+            if is_english { "Using tool" } else { "Використовує інструмент" }
+        }
+    };
+    match &activity.target {
+        Some(target) => format!("{action}: {target}"),
+        None => format!("{action}: {}", activity.name),
+    }
+}
+
+fn upsert_agent_activity(activities: &mut Vec<AgentActivity>, activity: AgentActivity) {
+    let existing = activity
+        .id
+        .as_ref()
+        .and_then(|id| activities.iter().position(|item| item.id.as_ref() == Some(id)))
+        .or_else(|| {
+            activities.iter().rposition(|item| {
+                item.name == activity.name
+                    && item.target.is_none()
+                    && item.status == AgentActivityStatus::Running
+            })
+        });
+    if let Some(index) = existing {
+        let previous_status = activities[index].status;
+        let mut activity = activity;
+        if activity.status == AgentActivityStatus::Running
+            && previous_status != AgentActivityStatus::Running
+        {
+            activity.status = previous_status;
+        }
+        activities[index] = activity;
+    } else {
+        activities.push(activity);
+        if activities.len() > 40 {
+            activities.remove(0);
+        }
+    }
+}
+
+fn parse_claude_tool_call(block: &serde_json::Value) -> Result<ClaudeToolCall, String> {
+    let name = block
+        .get("name")
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| "Claude Code надіслав виклик інструмента без назви.".to_owned())?;
+    Ok(ClaudeToolCall {
+        id: block
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned),
+        name: name.to_owned(),
+        input: block
+            .get("input")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null),
+    })
 }
 
 fn parse_claude_stream_event(line: &str) -> Result<Option<ClaudeStreamEvent>, String> {
@@ -6359,18 +8367,24 @@ fn parse_claude_stream_event(line: &str) -> Result<Option<ClaudeStreamEvent>, St
                 .and_then(serde_json::Value::as_str);
             if stream_event_type == Some("content_block_start") {
                 let content_block = stream_event.and_then(|event| event.get("content_block"));
-                if content_block
-                    .and_then(|block| block.get("type"))
-                    .and_then(serde_json::Value::as_str)
-                    == Some("tool_use")
-                {
-                    let name = content_block
-                        .and_then(|block| block.get("name"))
+                if let Some(block) = content_block.filter(|block| {
+                    block.get("type").and_then(serde_json::Value::as_str) == Some("tool_use")
+                }) {
+                    let name = block
+                        .get("name")
                         .and_then(serde_json::Value::as_str)
                         .ok_or_else(|| {
                             "Claude Code надіслав виклик інструмента без назви.".to_owned()
                         })?;
-                    return Ok(Some(ClaudeStreamEvent::Tool(name.to_owned())));
+                    return Ok(Some(ClaudeStreamEvent::Tool(
+                        ClaudeToolEvent::Started {
+                            id: block
+                                .get("id")
+                                .and_then(serde_json::Value::as_str)
+                                .map(str::to_owned),
+                            name: name.to_owned(),
+                        },
+                    )));
                 }
             }
             let delta = stream_event.and_then(|event| event.get("delta"));
@@ -6386,6 +8400,51 @@ fn parse_claude_stream_event(line: &str) -> Result<Option<ClaudeStreamEvent>, St
                         "Claude Code надіслав текстову подію без поля text.".to_owned()
                     })?;
                 return Ok(Some(ClaudeStreamEvent::Text(text.to_owned())));
+            }
+        }
+        Some("assistant") => {
+            let Some(content) = event
+                .get("message")
+                .and_then(|message| message.get("content"))
+                .and_then(serde_json::Value::as_array)
+            else {
+                return Ok(None);
+            };
+            let mut calls = Vec::new();
+            for block in content {
+                if block.get("type").and_then(serde_json::Value::as_str) == Some("tool_use") {
+                    calls.push(parse_claude_tool_call(block)?);
+                }
+            }
+            if !calls.is_empty() {
+                return Ok(Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Calls(calls))));
+            }
+        }
+        Some("user") => {
+            let Some(content) = event
+                .get("message")
+                .and_then(|message| message.get("content"))
+                .and_then(serde_json::Value::as_array)
+            else {
+                return Ok(None);
+            };
+            let ids = content
+                .iter()
+                .filter(|block| {
+                    block.get("type").and_then(serde_json::Value::as_str)
+                        == Some("tool_result")
+                })
+                .filter_map(|block| {
+                    block
+                        .get("tool_use_id")
+                        .and_then(serde_json::Value::as_str)
+                        .map(str::to_owned)
+                })
+                .collect::<Vec<_>>();
+            if !ids.is_empty() {
+                return Ok(Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Finished(
+                    ids,
+                ))));
             }
         }
         Some("result") => {
@@ -7207,12 +9266,10 @@ fn main() -> eframe::Result<()> {
     if let Some(ref msg) = linux_desktop_warning {
         eprintln!("{msg}");
     }
-    let initial_dark_theme = load_state().map(|s| s.dark_theme).unwrap_or(true);
-    let _ = initial_dark_theme;
-
     let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([980.0, 620.0])
-        .with_min_inner_size([640.0, 400.0]);
+        .with_inner_size([1100.0, 700.0])
+        .with_min_inner_size([820.0, 540.0])
+        .with_visible(false);
     if let Some(icon) = load_app_icon() {
         viewport = viewport.with_icon(icon);
     }
@@ -7221,17 +9278,25 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "Mnemosyne",
+        "Mnemosyne · Local AI Workspace",
         options,
         Box::new(move |creation_context| {
             let mut app = MnemosyneApp::new();
             app.check_local_model();
             if app.state.dark_theme {
                 creation_context.egui_ctx.set_visuals(dark_visuals());
-                creation_context.egui_ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
+                creation_context
+                    .egui_ctx
+                    .send_viewport_cmd(egui::ViewportCommand::SetTheme(
+                        egui::SystemTheme::Dark,
+                    ));
             } else {
                 creation_context.egui_ctx.set_visuals(light_visuals());
-                creation_context.egui_ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Light));
+                creation_context
+                    .egui_ctx
+                    .send_viewport_cmd(egui::ViewportCommand::SetTheme(
+                        egui::SystemTheme::Light,
+                    ));
             }
             if let Some(msg) = linux_desktop_warning {
                 app.status = Some(msg);
@@ -7317,14 +9382,14 @@ pub fn ensure_curated_project_rules(
     content.push_str(&format!("**Detected Tech Stack:** {}\n\n", lang_str));
 
     if caveman {
-        content.push_str("## ⚡ Token Thrift & Caveman Directives\n");
+        content.push_str("## Token Thrift & Caveman Directives\n");
         content.push_str("- **Conciseness**: Be extremely direct. Eliminate chit-chat, conversational filler, pleasantries, and unnecessary apologies.\n");
         content.push_str("- **Minimal Diffs**: When modifying code, produce exact surgical edits without echoing unchanged boilerplate or entire files.\n");
         content.push_str("- **Zero Fluff**: Do not summarize code changes unless explicitly asked. Deliver working code immediately.\n\n");
     }
 
     if karpathy {
-        content.push_str("## 🧠 Karpathy Engineering Guidelines\n");
+        content.push_str("## Karpathy Engineering Guidelines\n");
         content.push_str("- **Think Before Coding**: Make a concise plan before modifying critical logic.\n");
         content.push_str("- **Minimal Abstractions (YAGNI)**: Avoid premature generalization, excessive design patterns, or layers of indirection. Prefer readable, straightforward procedural or idiomatic code.\n");
         content.push_str("- **Preserve Style**: Strictly match existing coding conventions, naming styles, and error handling patterns in the repository.\n");
@@ -7333,7 +9398,7 @@ pub fn ensure_curated_project_rules(
     }
 
     if decod_mcp {
-        content.push_str("## 🛠 Decod MCP Superpowers (Context Optimization)\n");
+        content.push_str("## Decod MCP Superpowers (Context Optimization)\n");
         content.push_str("You have high-efficiency Decod MCP tools configured:\n");
         content.push_str("- `inspect_code_structure(file_path)`: ALWAYS call this first to get the AST symbol tree (classes, functions, line ranges) instead of reading 1,000+ line files into context!\n");
         content.push_str("- `extract_function_definition(file_path, symbol_name)`: Surgically read only the function body you need to examine or edit.\n");
@@ -7349,21 +9414,21 @@ pub fn ensure_curated_project_rules(
     }
 
     if detected_langs.contains(&"Rust".to_string()) {
-        content.push_str("## 🦀 Rust Rules\n");
+        content.push_str("## Rust Rules\n");
         content.push_str("- Target: Rust 2021/2024 edition. Use idiomatic error handling with `Result<T, E>` and `?`.\n");
         content.push_str("- Avoid unnecessary `.clone()` calls; use references and borrowing where appropriate.\n");
         content.push_str("- Verify changes using `cargo check`.\n\n");
     }
 
     if detected_langs.contains(&"Python".to_string()) {
-        content.push_str("## 🐍 Python Rules\n");
+        content.push_str("## Python Rules\n");
         content.push_str("- Use Python 3.10+ type annotations (`str | None`, `list[dict]`).\n");
         content.push_str("- Follow PEP 8 naming and structure; handle exceptions explicitly.\n");
         content.push_str("- Verify syntax with `check_code_diagnostics`.\n\n");
     }
 
     if detected_langs.contains(&"C/C++".to_string()) {
-        content.push_str("## ⚙ C/C++ Rules\n");
+        content.push_str("## C/C++ Rules\n");
         content.push_str("- Modern C++17/C++20 standards. Enforce RAII for memory and resources.\n");
         content.push_str("- Use `std::unique_ptr` / `std::shared_ptr`; avoid raw owning pointers.\n\n");
     }
@@ -7586,6 +9651,35 @@ mod tests {
     }
 
     #[test]
+    fn projects_support_optional_folders_and_legacy_folder_paths() {
+        let chat_only: Project = serde_json::from_value(serde_json::json!({
+            "id": "chat-only",
+            "name": "Chat only",
+            "chats": []
+        }))
+        .unwrap();
+        assert!(chat_only.path.is_none());
+
+        let legacy: Project = serde_json::from_value(serde_json::json!({
+            "id": "legacy",
+            "name": "Legacy",
+            "path": "C:/projects/legacy",
+            "chats": []
+        }))
+        .unwrap();
+        assert_eq!(legacy.path.as_deref(), Some(Path::new("C:/projects/legacy")));
+    }
+
+    #[test]
+    fn chat_only_project_workspace_is_isolated_by_project_id() {
+        let project_id = format!("test-{}", Uuid::new_v4());
+        let workspace = project_workspace_path(&project_id, None).unwrap();
+        assert!(workspace.is_dir());
+        assert!(workspace.ends_with(Path::new("chat-workspaces").join(project_id)));
+        fs::remove_dir_all(workspace).unwrap();
+    }
+
+    #[test]
     fn parses_and_merges_plugin_catalog_without_losing_installed_state() {
         let plugins = parse_plugin_catalog(&serde_json::json!({
             "installed": [{
@@ -7687,13 +9781,51 @@ mod tests {
             "type": "stream_event",
             "event": {
                 "type": "content_block_start",
-                "content_block": {"type": "tool_use", "name": "Read"}
+                "content_block": {"type": "tool_use", "id": "toolu-1", "name": "Read"}
             }
         })
         .to_string();
         assert!(matches!(
             parse_claude_stream_event(&tool).unwrap(),
-            Some(ClaudeStreamEvent::Tool(name)) if name == "Read"
+            Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Started { id: Some(id), name }))
+                if id == "toolu-1" && name == "Read"
+        ));
+
+        let assistant_tool = serde_json::json!({
+            "type": "assistant",
+            "message": {
+                "content": [{
+                    "type": "tool_use",
+                    "id": "toolu-2",
+                    "name": "Read",
+                    "input": {"file_path": "src/main.rs"}
+                }]
+            }
+        })
+        .to_string();
+        let Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Calls(calls))) =
+            parse_claude_stream_event(&assistant_tool).unwrap()
+        else {
+            panic!("expected a parsed tool call");
+        };
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].name, "Read");
+        assert_eq!(
+            tool_activity_target(&calls[0].name, &calls[0].input, Path::new(".")),
+            Some("src/main.rs".to_owned())
+        );
+
+        let tool_result = serde_json::json!({
+            "type": "user",
+            "message": {
+                "content": [{"type": "tool_result", "tool_use_id": "toolu-2", "content": "ok"}]
+            }
+        })
+        .to_string();
+        assert!(matches!(
+            parse_claude_stream_event(&tool_result).unwrap(),
+            Some(ClaudeStreamEvent::Tool(ClaudeToolEvent::Finished(ids)))
+                if ids == vec!["toolu-2"]
         ));
 
         let result = serde_json::json!({"type": "result", "result": "hello world"}).to_string();
@@ -7734,6 +9866,43 @@ mod tests {
         );
         assert!(parse_claude_stream_event("not-json").unwrap().is_none());
         assert!(parse_claude_stream_event("{ invalid json }").unwrap().is_none());
+    }
+
+    #[test]
+    fn agent_activity_enriches_tool_start_without_losing_completion() {
+        let mut activities = Vec::new();
+        upsert_agent_activity(
+            &mut activities,
+            AgentActivity {
+                id: Some("toolu-1".to_owned()),
+                name: "Read".to_owned(),
+                target: None,
+                status: AgentActivityStatus::Running,
+            },
+        );
+        upsert_agent_activity(
+            &mut activities,
+            AgentActivity {
+                id: Some("toolu-1".to_owned()),
+                name: "Read".to_owned(),
+                target: Some("src/main.rs".to_owned()),
+                status: AgentActivityStatus::Running,
+            },
+        );
+        assert_eq!(activities.len(), 1);
+        assert_eq!(activities[0].target.as_deref(), Some("src/main.rs"));
+
+        activities[0].status = AgentActivityStatus::Complete;
+        upsert_agent_activity(
+            &mut activities,
+            AgentActivity {
+                id: Some("toolu-1".to_owned()),
+                name: "Read".to_owned(),
+                target: Some("src/main.rs".to_owned()),
+                status: AgentActivityStatus::Running,
+            },
+        );
+        assert_eq!(activities[0].status, AgentActivityStatus::Complete);
     }
 
     #[test]
@@ -7785,10 +9954,10 @@ mod tests {
     }
 
     #[test]
-    fn older_state_files_get_default_agent_model_and_context_settings() {
-        let state: AppState = serde_json::from_str(r#"{"projects":[]}"#).unwrap();
+    fn older_state_files_ignore_removed_context_setting() {
+        let state: AppState =
+            serde_json::from_str(r#"{"projects":[],"context_limit":"All"}"#).unwrap();
         assert_eq!(state.claude_model, ClaudeModel::Sonnet);
-        assert_eq!(state.context_limit, ConversationContextLimit::Last10Turns);
 
         let state: AppState = serde_json::from_str(
             r#"{"projects":[{"id":"p","name":"p","path":".","chats":[{"id":"c","title":"c","messages":[]}]}]}"#,
@@ -7814,34 +9983,28 @@ mod tests {
     }
 
     #[test]
-    fn context_limit_keeps_recent_user_turns_without_deleting_history() {
+    fn automatic_context_keeps_latest_user_turns_without_deleting_history() {
         let mut messages = Vec::new();
-        for turn in 1..=7 {
+        for turn in 1..=12 {
             messages.push(Message {
                 role: MessageRole::User,
                 content: format!("Запит {turn}"),
                 attachments: Vec::new(),
                 created_at: Local::now(),
             });
-            if turn < 7 {
-                messages.push(Message {
-                    role: MessageRole::Assistant,
-                    content: format!("Відповідь {turn}"),
-                    attachments: Vec::new(),
-                    created_at: Local::now(),
-                });
-            }
+            messages.push(Message {
+                role: MessageRole::Assistant,
+                content: format!("Відповідь {turn}"),
+                attachments: Vec::new(),
+                created_at: Local::now(),
+            });
         }
 
-        let recent = conversation_context(&messages, ConversationContextLimit::Last5Turns);
+        let recent = conversation_context(&messages);
         assert_eq!(recent.first().unwrap().content, "Запит 3");
-        assert_eq!(recent.last().unwrap().content, "Запит 7");
-        assert_eq!(recent.len(), 9);
-        assert_eq!(
-            conversation_context(&messages, ConversationContextLimit::All).len(),
-            messages.len()
-        );
-        assert_eq!(messages.len(), 13);
+        assert_eq!(recent.last().unwrap().content, "Відповідь 12");
+        assert_eq!(recent.len(), AUTO_CONTEXT_RECENT_USER_TURNS * 2);
+        assert_eq!(messages.len(), 24);
     }
 
     #[test]
@@ -7929,12 +10092,15 @@ mod tests {
         }];
         let chunks = memory_message_chunks(&large_message);
         assert!(chunks.len() > 1);
-        assert_eq!(chunks.join("").matches('x').count(), 30_000);
+        assert_eq!(
+            chunks.join("").matches('x').count(),
+            MAX_CONVERSATION_CHARS
+        );
     }
 
     #[test]
     fn local_memory_compaction_is_bounded_and_preserves_chat_history() {
-        let messages = (0..7)
+        let messages = (0..14)
             .flat_map(|index| {
                 [
                     Message {
@@ -7957,15 +10123,15 @@ mod tests {
             .map(|message| message.content.clone())
             .collect::<Vec<_>>();
         let mut state = AppState {
-            context_limit: ConversationContextLimit::Last5Turns,
             projects: vec![Project {
                 id: "p".to_owned(),
                 name: "p".to_owned(),
-                path: PathBuf::new(),
+                path: Some(PathBuf::new()),
                 chats: vec![Chat {
                     id: "c".to_owned(),
                     title: "c".to_owned(),
                     messages,
+                    assistant_models: Vec::new(),
                     turn_file_undo: Vec::new(),
                     memory_summary: String::new(),
                     memory_compacted_through: 0,
@@ -7975,9 +10141,9 @@ mod tests {
             ..AppState::default()
         };
 
-        assert_eq!(compact_all_chat_memories_locally(&mut state), (1, 4));
+        assert_eq!(compact_all_chat_memories_locally(&mut state), (1, 8));
         let chat = &state.projects[0].chats[0];
-        assert_eq!(chat.memory_compacted_through, 4);
+        assert_eq!(chat.memory_compacted_through, 8);
         assert!(chat.memory_summary.contains("запит 0"));
         assert!(chat.memory_summary.chars().count() <= MAX_MEMORY_SUMMARY_CHARS);
         assert_eq!(
@@ -8095,13 +10261,14 @@ mod tests {
         let mut project = Project {
             id: "project".to_owned(),
             name: "Project".to_owned(),
-            path: PathBuf::new(),
+            path: Some(PathBuf::new()),
             chats: ["keep", "remove"]
                 .into_iter()
                 .map(|id| Chat {
                     id: id.to_owned(),
                     title: id.to_owned(),
                     messages: Vec::new(),
+                    assistant_models: Vec::new(),
                     turn_file_undo: Vec::new(),
                     memory_summary: String::new(),
                     memory_compacted_through: 0,
@@ -8121,7 +10288,7 @@ mod tests {
         let mut project = Project {
             id: "project".to_owned(),
             name: "Project".to_owned(),
-            path: PathBuf::new(),
+            path: Some(PathBuf::new()),
             chats: vec![Chat {
                 id: "chat".to_owned(),
                 title: "Keep this title".to_owned(),
@@ -8131,6 +10298,7 @@ mod tests {
                     attachments: vec![PathBuf::from("image.png")],
                     created_at: Local::now(),
                 }],
+                assistant_models: vec![None],
                 turn_file_undo: Vec::new(),
                 memory_summary: "old summary".to_owned(),
                 memory_compacted_through: 1,
@@ -8166,6 +10334,7 @@ mod tests {
                     created_at: Local::now(),
                 },
             ],
+            assistant_models: vec![None, Some("vision-model".to_owned())],
             turn_file_undo: Vec::new(),
             memory_summary: String::new(),
             memory_compacted_through: 0,
@@ -8185,11 +10354,12 @@ mod tests {
         let project = |id: &str, chat_id: &str| Project {
             id: id.to_owned(),
             name: id.to_owned(),
-            path: PathBuf::from(format!("projects/{id}")),
+            path: Some(PathBuf::from(format!("projects/{id}"))),
             chats: vec![Chat {
                 id: chat_id.to_owned(),
                 title: chat_id.to_owned(),
                 messages: Vec::new(),
+                assistant_models: Vec::new(),
                 turn_file_undo: Vec::new(),
                 memory_summary: String::new(),
                 memory_compacted_through: 0,
@@ -8208,7 +10378,10 @@ mod tests {
 
         assert!(remove_project_record(&mut state, "first"));
         assert_eq!(state.projects.len(), 1);
-        assert_eq!(state.projects[0].path, PathBuf::from("projects/second"));
+        assert_eq!(
+            state.projects[0].path.as_deref(),
+            Some(Path::new("projects/second"))
+        );
         assert_eq!(state.selected_project.as_deref(), Some("second"));
         assert_eq!(state.selected_chat.as_deref(), Some("second-chat"));
         assert!(!remove_project_record(&mut state, "missing"));
@@ -8414,6 +10587,7 @@ mod tests {
                     created_at: Local::now(),
                 },
             ],
+            assistant_models: vec![None, Some("coder-model".to_owned()), None],
             turn_file_undo: vec![TurnFileUndo {
                 user_message_index: 0,
                 record: FileUndoRecord::default(),
@@ -8426,10 +10600,25 @@ mod tests {
 
         assert_ne!(branch.id, source.id);
         assert_eq!(branch.messages.len(), 2);
+        assert_eq!(
+            branch.assistant_models,
+            vec![None, Some("coder-model".to_owned())]
+        );
         assert_eq!(branch.turn_file_undo.len(), 1);
         assert!(branch.memory_summary.is_empty());
         assert_eq!(branch.memory_compacted_through, 0);
         assert_eq!(source.messages.len(), 3);
+    }
+
+    #[test]
+    fn legacy_chat_loads_without_model_history() {
+        let chat: Chat = serde_json::from_value(serde_json::json!({
+            "id": "legacy",
+            "title": "Legacy chat",
+            "messages": []
+        }))
+        .unwrap();
+        assert!(chat.assistant_models.is_empty());
     }
 
     #[test]
@@ -8756,6 +10945,82 @@ mod tests {
     }
 
     #[test]
+    fn local_agent_nickname_tracks_the_connected_model() {
+        let mut settings = LocalModelSettings {
+            connected: true,
+            model_name: "lmstudio-community/qwen3-8b".to_owned(),
+            ..LocalModelSettings::default()
+        };
+        assert_eq!(
+            local_agent_nickname(&settings, AppLang::Uk),
+            "qwen3-8b"
+        );
+
+        settings.model_name.clear();
+        settings.ready_models = vec!["llama-3.2-3b-instruct".to_owned()];
+        assert_eq!(
+            local_agent_nickname(&settings, AppLang::En),
+            "llama-3.2-3b-instruct"
+        );
+
+        settings.connected = false;
+        assert_eq!(local_agent_nickname(&settings, AppLang::Uk), "Локальний ШІ");
+    }
+
+    #[test]
+    fn model_routing_supports_universal_manual_and_automatic_fallbacks() {
+        let settings = LocalModelSettings {
+            model_name: "general".to_owned(),
+            routing_mode: ModelRoutingMode::Automatic,
+            coding_model: "coder".to_owned(),
+            vision_model: "vision".to_owned(),
+            decod_model: "reverse".to_owned(),
+            connected: true,
+            ready_models: vec![
+                "general".to_owned(),
+                "coder".to_owned(),
+                "vision".to_owned(),
+                "reverse".to_owned(),
+            ],
+            ..LocalModelSettings::default()
+        };
+
+        assert_eq!(
+            choose_local_model(&settings, "Implement a new feature", &[]),
+            Some("coder")
+        );
+        assert_eq!(
+            choose_local_model(
+                &settings,
+                "What is in this screenshot?",
+                &[PathBuf::from("screen.png")]
+            ),
+            Some("vision")
+        );
+        assert_eq!(
+            choose_local_model(&settings, "Analyze this DLL with Decod", &[]),
+            Some("reverse")
+        );
+        assert_eq!(
+            choose_local_model(&settings, "Explain this concept", &[]),
+            Some("general")
+        );
+
+        let mut settings = settings;
+        settings.routing_mode = ModelRoutingMode::Universal;
+        assert_eq!(
+            choose_local_model(&settings, "Implement a new feature", &[]),
+            Some("general")
+        );
+        settings.routing_mode = ModelRoutingMode::Vision;
+        settings.vision_model.clear();
+        assert_eq!(
+            choose_local_model(&settings, "Analyze this screenshot", &[]),
+            Some("general")
+        );
+    }
+
+    #[test]
     fn loads_legacy_settings_without_external_provider_configuration() {
         let state: AppState = serde_json::from_value(serde_json::json!({
             "freellmapi": {
@@ -8774,19 +11039,25 @@ mod tests {
 
         assert_eq!(state.local_model.base_url, "http://127.0.0.1:1234");
         assert_eq!(state.local_model.model_name, "qwen-local");
+        assert_eq!(
+            state.local_model.routing_mode,
+            ModelRoutingMode::Universal
+        );
+        assert!(state.local_model.coding_model.is_empty());
+        assert!(state.local_model.vision_model.is_empty());
+        assert!(state.local_model.decod_model.is_empty());
         assert!(!state.local_model.connected);
         assert!(state.designatio_mcp_enabled);
         assert!(!state.designatio_mcp_path.is_empty());
     }
 
     #[test]
-    fn normalizes_unbounded_context_and_oversized_memory_without_losing_history() {
+    fn normalizes_oversized_memory_without_losing_history() {
         let mut state = AppState::default();
-        state.context_limit = ConversationContextLimit::All;
         state.projects.push(Project {
             id: "project".to_owned(),
             name: "Project".to_owned(),
-            path: PathBuf::new(),
+            path: Some(PathBuf::new()),
             chats: vec![Chat {
                 id: "chat".to_owned(),
                 title: "Chat".to_owned(),
@@ -8796,6 +11067,7 @@ mod tests {
                     attachments: Vec::new(),
                     created_at: Local::now(),
                 }],
+                assistant_models: vec![None],
                 turn_file_undo: Vec::new(),
                 memory_summary: "x".repeat(MAX_MEMORY_SUMMARY_CHARS + 100),
                 memory_compacted_through: 1,
@@ -8803,15 +11075,45 @@ mod tests {
             knowledge_graph: KnowledgeGraph::default(),
         });
 
-        normalize_local_memory_state(&mut state);
+        normalize_loaded_state(&mut state);
 
         let chat = &state.projects[0].chats[0];
-        assert_eq!(state.context_limit, ConversationContextLimit::Last10Turns);
         assert_eq!(
             chat.memory_summary.chars().count(),
             MAX_MEMORY_SUMMARY_CHARS
         );
         assert_eq!(chat.messages[0].content, "original message");
+    }
+
+    #[test]
+    fn sidebar_width_defaults_for_old_state_and_is_clamped() {
+        let legacy: AppState = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert_eq!(
+            legacy.workspace_sidebar_width,
+            DEFAULT_WORKSPACE_SIDEBAR_WIDTH
+        );
+
+        let mut state = AppState::default();
+        state.workspace_sidebar_width = MAX_WORKSPACE_SIDEBAR_WIDTH + 100.0;
+        normalize_loaded_state(&mut state);
+        assert_eq!(
+            state.workspace_sidebar_width,
+            MAX_WORKSPACE_SIDEBAR_WIDTH
+        );
+
+        state.workspace_sidebar_width = MIN_WORKSPACE_SIDEBAR_WIDTH - 100.0;
+        normalize_loaded_state(&mut state);
+        assert_eq!(
+            state.workspace_sidebar_width,
+            MIN_WORKSPACE_SIDEBAR_WIDTH
+        );
+
+        state.workspace_sidebar_width = f32::NAN;
+        normalize_loaded_state(&mut state);
+        assert_eq!(
+            state.workspace_sidebar_width,
+            DEFAULT_WORKSPACE_SIDEBAR_WIDTH
+        );
     }
 
     #[test]

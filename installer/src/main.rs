@@ -24,7 +24,10 @@ fn main() {
     println!("=========================================");
     println!();
 
-    let local_appdata = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| "C:\\Users\\Default\\AppData\\Local".to_string());
+    let local_appdata = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| {
+        let user_profile = std::env::var("USERPROFILE").unwrap_or_else(|_| ".".to_string());
+        PathBuf::from(user_profile).join("AppData").join("Local").to_string_lossy().into_owned()
+    });
     let install_dir = PathBuf::from(&local_appdata).join("Programs").join("Mnemosyne");
     
     if let Err(e) = fs::create_dir_all(&install_dir) {
@@ -71,7 +74,7 @@ rmdir /s /q "%~dp0" >nul 2>&1
         $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Mnemosyne'
         New-Item -Path $uninstallKey -Force | Out-Null
         New-ItemProperty -Path $uninstallKey -Name DisplayName -Value 'Mnemosyne' -PropertyType String -Force | Out-Null
-        New-ItemProperty -Path $uninstallKey -Name DisplayVersion -Value '0.1.0' -PropertyType String -Force | Out-Null
+        New-ItemProperty -Path $uninstallKey -Name DisplayVersion -Value '0.1.1' -PropertyType String -Force | Out-Null
         New-ItemProperty -Path $uninstallKey -Name InstallLocation -Value '{1}' -PropertyType String -Force | Out-Null
         New-ItemProperty -Path $uninstallKey -Name DisplayIcon -Value '{0}' -PropertyType String -Force | Out-Null
         New-ItemProperty -Path $uninstallKey -Name UninstallString -Value 'cmd.exe /c "{1}\\uninstall.cmd"' -PropertyType String -Force | Out-Null

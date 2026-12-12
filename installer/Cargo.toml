@@ -1,6 +1,6 @@
 [package]
 name = "mnemosyne-setup"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Self-extracting setup installer for Mnemosyne"
 
